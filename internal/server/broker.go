@@ -3,13 +3,15 @@ package server
 import (
 	"context"
 	"log"
-	"net"
 	"time"
 
 	"github.com/ahmed0427/logbroker/internal/storage"
 	"github.com/ahmed0427/logbroker/pb"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/health"
+	grpc_health "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
@@ -128,20 +130,15 @@ func (s *BrokerServer) ListTopics(ctx context.Context,
 	return &pb.ListTopicsResponse{Topics: topics}, nil
 }
 
-func RunBrokerServer(storage *storage.LogStorage, port string) error {
-	l, err := net.Listen("tcp", port)
-	if err != nil {
-		return err
-	}
-
-	grpcServer := grpc.NewServer(
+func NewGRPCServer(s *storage.LogStorage) *grpc.Server {
+	srv := grpc.NewServer(
 		grpc.UnaryInterceptor(unaryErrorInterceptor),
 		grpc.StreamInterceptor(streamErrorInterceptor),
 	)
-	pb.RegisterBrokerServiceServer(grpcServer, NewBrokerServer(storage))
-
-	log.Printf("gRPC server listening on %s", port)
-	return grpcServer.Serve(l)
+	pb.RegisterBrokerServiceServer(srv, NewBrokerServer(s))
+	grpc_health.RegisterHealthServer(srv, health.NewServer())
+	reflection.Register(srv)
+	return srv
 }
 
 // Error interceptors for consistent error handling
