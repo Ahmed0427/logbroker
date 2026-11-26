@@ -20,8 +20,6 @@ import (
 
 const bufSize = 1024 * 1024
 
-var l *bufconn.Listener
-
 func setupTestServer(t *testing.T) (pb.BrokerServiceClient, func()) {
 	tmpDir, err := os.MkdirTemp("", "broker-test-*")
 	require.NoError(t, err)
@@ -31,7 +29,7 @@ func setupTestServer(t *testing.T) (pb.BrokerServiceClient, func()) {
 		t.Fatalf("NewLogStorage: %v", err)
 	}
 
-	l = bufconn.Listen(bufSize)
+	l := bufconn.Listen(bufSize)
 	s := grpc.NewServer()
 	pb.RegisterBrokerServiceServer(s, NewBrokerServer(storage))
 
@@ -41,9 +39,9 @@ func setupTestServer(t *testing.T) (pb.BrokerServiceClient, func()) {
 		}
 	}()
 
-	conn, err := grpc.DialContext(context.Background(), "bufnet",
+	conn, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(ctx context.Context, s string) (net.Conn, error) {
-			return l.Dial()
+			return l.DialContext(context.Background())
 		}),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
