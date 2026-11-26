@@ -10,81 +10,98 @@ append-only segment files on disk. The API is gRPC, defined in `api/broker.proto
 api/        protobuf definition
 pb/         generated gRPC code (make gen)
 cmd/broker  broker binary
-cmd/client  CLI client
 internal/   server and storage
 ```
 
-## Quick start
+## Running the broker
 
-Requires Go 1.26.7+. No `protoc` install: `buf` and the Go plugins are pinned as
-tool dependencies in `go.mod`.
+Requires Go 1.26.7+. No `protoc` install: `buf`, `grpcurl` and the Go plugins are
+pinned as tool dependencies in `go.mod`.
 
 ```bash
 make build
-./bin/broker -dir /tmp/logbroker                  # terminal 1
-
-./bin/client create -topic orders -partitions 2
-./bin/client consume -topic orders -partition 0   # terminal 2, waits for data
-./bin/client produce -topic orders -partition 0   # terminal 3, type lines
+./bin/broker -dir /tmp/logbroker
 ```
 
-`make run` starts the broker with `DATA_DIR=/tmp/logbrokerbase` and `PORT=50051`,
-both overridable: `make run DATA_DIR=./data PORT=6000`.
+| Flag             | Default  | Meaning                                |
+|------------------|----------|----------------------------------------|
+| `-dir`           | none     | data directory (required)              |
+| `-port`          | `50051`  | listens on all interfaces at this port |
+| `-segment-bytes` | 10 MiB   | max bytes per segment file             |
+| `-max-segments`  | `256`    | segments kept per partition, minimum 1 |
 
-## Broker
+When a partition exceeds `-max-segments`, its oldest segment is deleted and those
+offsets can no longer be read. A single record larger than `-segment-bytes`
+cannot be produced.
 
-| Flag    | Default | Meaning                                |
-|---------|---------|----------------------------------------|
-| `-dir`  | none    | data directory (required)              |
-| `-port` | `50051` | listens on all interfaces at this port |
+Ctrl+C or SIGTERM stops the broker gracefully: it stops accepting requests, gives
+running ones 5 seconds, then flushes storage and exits.
 
-Segment size (4 MiB) and retention (256 segments per partition, about 1 GiB) are
-hard-coded in `cmd/broker/main.go`. When a partition exceeds 256 segments its
-oldest segment is deleted, and those offsets can no longer be read.
+## Talking to it with grpcurl
 
-Stop it with Ctrl+C. Data written with `-acks leader` is fsynced before the
-client gets its offset; data written with `-acks none` may be lost on a crash.
+The broker exposes gRPC reflection, so grpcurl reads the API from the running
+server. Define a helper once per shell:
 
-## Client
-
+```bash
+lb() { go tool grpcurl -plaintext -d "$2" localhost:50051 "broker.BrokerService/$1"; }
 ```
-client [-server host:port] [-timeout 5s] <command> [flags]
+
+Discover the API:
+
+```bash
+go tool grpcurl -plaintext localhost:50051 list
+go tool grpcurl -plaintext localhost:50051 describe broker.BrokerService
+go tool grpcurl -plaintext localhost:50051 describe broker.ProduceRequest
+go tool grpcurl -plaintext localhost:50051 grpc.health.v1.Health/Check
 ```
 
-| Command   | Flags                                          |
-|-----------|------------------------------------------------|
-| `create`  | `-topic`, `-partitions` (default 1)            |
-| `list`    | none                                           |
-| `produce` | `-topic`, `-partition`, `-acks leader\|none`   |
-| `consume` | `-topic`, `-partition`, `-offset` (default 0)  |
+Create and list topics:
 
-`produce` reads stdin one line per record and prints each assigned offset.
-Blank lines are skipped. Piping works (`seq 100 | ./bin/client produce -topic t`);
-the client exits with status 1 at end of input. Records are sent without a key:
-the API accepts keys, the CLI does not set them yet.
+```bash
+lb CreateTopic '{"name": "orders", "num_partitions": 2}'
+lb ListTopics '{}'
+```
 
-`consume` prints `[offset=N] value` and keeps waiting for new records until
-Ctrl+C. New records show up within about 75 ms (the server polls).
+Produce. `key` and `value` are `bytes`, which the JSON mapping encodes as base64:
 
-Things that may surprise you:
+```bash
+lb Produce "{\"topic\": \"orders\", \"partition\": 0, \"acks\": \"ACKS_LEADER\",
+  \"records\": [{\"key\": \"$(printf user-1 | base64)\",
+                 \"value\": \"$(printf hello | base64)\"}]}"
+```
 
-- Producing to a partition that was never created creates it.
-- So does consuming from one: a typo in `-topic` creates an empty topic and the
-  consumer waits forever instead of failing.
-- Consuming an offset that retention already deleted fails with an internal
-  error rather than a clear "out of range".
+With `ACKS_LEADER` the record is fsynced before the response. With `ACKS_NONE`
+(the default) it may be lost on a crash.
+
+Consume streams records from `offset` and keeps waiting for new ones until Ctrl+C.
+New records arrive within about 75 ms (the server polls). To print offsets and
+decoded values:
+
+```bash
+lb Consume '{"topic": "orders", "partition": 0, "offset": 0, "max_bytes": 1048576}' \
+  | jq -r '"\(.offset // "0") \(.value | @base64d)"'
+```
+
+Things to know about the JSON and the server:
+
+- `max_bytes` is required in practice: with 0 the stream never sends anything.
+- Fields equal to their zero value are omitted from output, so offset 0 has no
+  `offset` key. 64-bit integers are printed as strings.
+- Producing to or consuming from a partition that doesn't exist creates it. A typo
+  in `topic` creates an empty topic and the consumer waits forever.
+- Consuming an offset that retention already deleted fails with `Internal` rather
+  than a clear "out of range".
 
 ## Development
 
-| Target            | Does                                                  |
-|-------------------|-------------------------------------------------------|
-| `make gen`        | regenerate `pb/` after editing the proto              |
-| `make test`       | unit tests and in-process gRPC tests                  |
-| `make race`       | tests with the race detector                          |
-| `make check`      | fail on stale `pb/`, then vet and race                |
-| `make bench`      | benchmarks                                            |
-| `make fmt`/`vet`  | gofmt / go vet                                        |
-| `make lint`       | buf lint on the proto                                 |
+| Target            | Does                                     |
+|-------------------|------------------------------------------|
+| `make gen`        | regenerate `pb/` after editing the proto |
+| `make test`       | unit tests and in-process gRPC tests     |
+| `make race`       | tests with the race detector             |
+| `make check`      | fail on stale `pb/`, then vet and race   |
+| `make bench`      | benchmarks                               |
+| `make lint-proto` | buf lint on the proto                    |
 
 `make help` lists all targets.
 
