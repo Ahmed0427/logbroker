@@ -97,10 +97,10 @@ func (s *BrokerServer) CreateTopic(ctx context.Context,
 	}
 
 	if req.NumPartitions == 0 {
-		req.NumPartitions = 1 // Default to 1 partition
+		req.NumPartitions = 1 // default to 1 partition
 	}
 
-	// Initialize all partitions for the topic
+	// initialize all partitions for the topic
 	for i := uint32(0); i < req.NumPartitions; i++ {
 		_, err := s.storage.GetPartition(req.Name, i)
 		if err != nil {
@@ -156,10 +156,10 @@ func unaryErrorInterceptor(ctx context.Context, req interface{},
 	return resp, nil
 }
 
-func streamErrorInterceptor(srv interface{}, ss grpc.ServerStream,
+func streamErrorInterceptor(srv interface{}, stream grpc.ServerStream,
 	info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 
-	err := handler(srv, ss)
+	err := handler(srv, stream)
 	if err != nil {
 		log.Printf("Stream call %s failed: %v", info.FullMethod, err)
 		return err
