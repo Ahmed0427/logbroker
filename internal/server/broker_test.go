@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/ahmed0427/logbroker/internal/storage"
-	"github.com/ahmed0427/logbroker/pb"
+	pb "github.com/ahmed0427/logbroker/pb/logbroker/v1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"

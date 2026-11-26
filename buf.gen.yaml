@@ -1,8 +1,9 @@
 version: v2
+clean: true
 plugins:
   - local: ["go", "tool", "protoc-gen-go"]
-    out: .
-    opt: module=github.com/ahmed0427/logbroker
+    out: pb
+    opt: module=github.com/ahmed0427/logbroker/pb
   - local: ["go", "tool", "protoc-gen-go-grpc"]
-    out: .
-    opt: module=github.com/ahmed0427/logbroker
+    out: pb
+    opt: module=github.com/ahmed0427/logbroker/pb

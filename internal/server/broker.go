@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/ahmed0427/logbroker/internal/storage"
-	"github.com/ahmed0427/logbroker/pb"
+	pb "github.com/ahmed0427/logbroker/pb/logbroker/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health"
@@ -52,7 +52,7 @@ func (s *BrokerServer) Produce(ctx context.Context,
 
 func (s *BrokerServer) Consume(
 	req *pb.ConsumeRequest,
-	stream grpc.ServerStreamingServer[pb.LogEntry],
+	stream grpc.ServerStreamingServer[pb.ConsumeResponse],
 ) error {
 
 	offset := req.Offset
@@ -78,7 +78,7 @@ func (s *BrokerServer) Consume(
 		}
 
 		for _, e := range entries {
-			if err := stream.Send(&pb.LogEntry{
+			if err := stream.Send(&pb.ConsumeResponse{
 				Offset:    e.Offset,
 				Timestamp: e.Timestamp,
 				Key:       e.Key,

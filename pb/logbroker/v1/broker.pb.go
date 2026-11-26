@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.12-devel
 // 	protoc        (unknown)
-// source: broker.proto
+// source: logbroker/v1/broker.proto
 
-package pb
+package logbrokerv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -24,19 +24,22 @@ const (
 type Acks int32
 
 const (
-	Acks_ACKS_NONE   Acks = 0 // fire-and-forget
-	Acks_ACKS_LEADER Acks = 1 // fsync before ack
+	Acks_ACKS_UNSPECIFIED Acks = 0 // defaults to ACKS_NONE
+	Acks_ACKS_NONE        Acks = 1 // fire-and-forget
+	Acks_ACKS_LEADER      Acks = 2 // fsync before ack
 )
 
 // Enum value maps for Acks.
 var (
 	Acks_name = map[int32]string{
-		0: "ACKS_NONE",
-		1: "ACKS_LEADER",
+		0: "ACKS_UNSPECIFIED",
+		1: "ACKS_NONE",
+		2: "ACKS_LEADER",
 	}
 	Acks_value = map[string]int32{
-		"ACKS_NONE":   0,
-		"ACKS_LEADER": 1,
+		"ACKS_UNSPECIFIED": 0,
+		"ACKS_NONE":        1,
+		"ACKS_LEADER":      2,
 	}
 )
 
@@ -51,11 +54,11 @@ func (x Acks) String() string {
 }
 
 func (Acks) Descriptor() protoreflect.EnumDescriptor {
-	return file_broker_proto_enumTypes[0].Descriptor()
+	return file_logbroker_v1_broker_proto_enumTypes[0].Descriptor()
 }
 
 func (Acks) Type() protoreflect.EnumType {
-	return &file_broker_proto_enumTypes[0]
+	return &file_logbroker_v1_broker_proto_enumTypes[0]
 }
 
 func (x Acks) Number() protoreflect.EnumNumber {
@@ -64,7 +67,7 @@ func (x Acks) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Acks.Descriptor instead.
 func (Acks) EnumDescriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{0}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{0}
 }
 
 type Record struct {
@@ -77,7 +80,7 @@ type Record struct {
 
 func (x *Record) Reset() {
 	*x = Record{}
-	mi := &file_broker_proto_msgTypes[0]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -89,7 +92,7 @@ func (x *Record) String() string {
 func (*Record) ProtoMessage() {}
 
 func (x *Record) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[0]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -102,7 +105,7 @@ func (x *Record) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Record.ProtoReflect.Descriptor instead.
 func (*Record) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{0}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Record) GetKey() []byte {
@@ -119,7 +122,7 @@ func (x *Record) GetValue() []byte {
 	return nil
 }
 
-type LogEntry struct {
+type ConsumeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Offset        uint64                 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
 	Timestamp     uint64                 `protobuf:"varint,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
@@ -129,21 +132,21 @@ type LogEntry struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LogEntry) Reset() {
-	*x = LogEntry{}
-	mi := &file_broker_proto_msgTypes[1]
+func (x *ConsumeResponse) Reset() {
+	*x = ConsumeResponse{}
+	mi := &file_logbroker_v1_broker_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LogEntry) String() string {
+func (x *ConsumeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LogEntry) ProtoMessage() {}
+func (*ConsumeResponse) ProtoMessage() {}
 
-func (x *LogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[1]
+func (x *ConsumeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_logbroker_v1_broker_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -154,33 +157,33 @@ func (x *LogEntry) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LogEntry.ProtoReflect.Descriptor instead.
-func (*LogEntry) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ConsumeResponse.ProtoReflect.Descriptor instead.
+func (*ConsumeResponse) Descriptor() ([]byte, []int) {
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *LogEntry) GetOffset() uint64 {
+func (x *ConsumeResponse) GetOffset() uint64 {
 	if x != nil {
 		return x.Offset
 	}
 	return 0
 }
 
-func (x *LogEntry) GetTimestamp() uint64 {
+func (x *ConsumeResponse) GetTimestamp() uint64 {
 	if x != nil {
 		return x.Timestamp
 	}
 	return 0
 }
 
-func (x *LogEntry) GetKey() []byte {
+func (x *ConsumeResponse) GetKey() []byte {
 	if x != nil {
 		return x.Key
 	}
 	return nil
 }
 
-func (x *LogEntry) GetValue() []byte {
+func (x *ConsumeResponse) GetValue() []byte {
 	if x != nil {
 		return x.Value
 	}
@@ -192,14 +195,14 @@ type ProduceRequest struct {
 	Topic         string                 `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
 	Partition     uint32                 `protobuf:"varint,2,opt,name=partition,proto3" json:"partition,omitempty"`
 	Records       []*Record              `protobuf:"bytes,3,rep,name=records,proto3" json:"records,omitempty"`
-	Acks          Acks                   `protobuf:"varint,4,opt,name=acks,proto3,enum=broker.Acks" json:"acks,omitempty"`
+	Acks          Acks                   `protobuf:"varint,4,opt,name=acks,proto3,enum=logbroker.v1.Acks" json:"acks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProduceRequest) Reset() {
 	*x = ProduceRequest{}
-	mi := &file_broker_proto_msgTypes[2]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -211,7 +214,7 @@ func (x *ProduceRequest) String() string {
 func (*ProduceRequest) ProtoMessage() {}
 
 func (x *ProduceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[2]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -224,7 +227,7 @@ func (x *ProduceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProduceRequest.ProtoReflect.Descriptor instead.
 func (*ProduceRequest) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{2}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ProduceRequest) GetTopic() string {
@@ -252,7 +255,7 @@ func (x *ProduceRequest) GetAcks() Acks {
 	if x != nil {
 		return x.Acks
 	}
-	return Acks_ACKS_NONE
+	return Acks_ACKS_UNSPECIFIED
 }
 
 type ProduceResponse struct {
@@ -264,7 +267,7 @@ type ProduceResponse struct {
 
 func (x *ProduceResponse) Reset() {
 	*x = ProduceResponse{}
-	mi := &file_broker_proto_msgTypes[3]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -276,7 +279,7 @@ func (x *ProduceResponse) String() string {
 func (*ProduceResponse) ProtoMessage() {}
 
 func (x *ProduceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[3]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -289,7 +292,7 @@ func (x *ProduceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProduceResponse.ProtoReflect.Descriptor instead.
 func (*ProduceResponse) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{3}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ProduceResponse) GetOffsets() []uint64 {
@@ -313,7 +316,7 @@ type ConsumeRequest struct {
 
 func (x *ConsumeRequest) Reset() {
 	*x = ConsumeRequest{}
-	mi := &file_broker_proto_msgTypes[4]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -325,7 +328,7 @@ func (x *ConsumeRequest) String() string {
 func (*ConsumeRequest) ProtoMessage() {}
 
 func (x *ConsumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[4]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -338,7 +341,7 @@ func (x *ConsumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsumeRequest.ProtoReflect.Descriptor instead.
 func (*ConsumeRequest) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{4}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ConsumeRequest) GetTopic() string {
@@ -379,7 +382,7 @@ type CreateTopicRequest struct {
 
 func (x *CreateTopicRequest) Reset() {
 	*x = CreateTopicRequest{}
-	mi := &file_broker_proto_msgTypes[5]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -391,7 +394,7 @@ func (x *CreateTopicRequest) String() string {
 func (*CreateTopicRequest) ProtoMessage() {}
 
 func (x *CreateTopicRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[5]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -404,7 +407,7 @@ func (x *CreateTopicRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTopicRequest.ProtoReflect.Descriptor instead.
 func (*CreateTopicRequest) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{5}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateTopicRequest) GetName() string {
@@ -429,7 +432,7 @@ type CreateTopicResponse struct {
 
 func (x *CreateTopicResponse) Reset() {
 	*x = CreateTopicResponse{}
-	mi := &file_broker_proto_msgTypes[6]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -441,7 +444,7 @@ func (x *CreateTopicResponse) String() string {
 func (*CreateTopicResponse) ProtoMessage() {}
 
 func (x *CreateTopicResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[6]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -454,7 +457,7 @@ func (x *CreateTopicResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTopicResponse.ProtoReflect.Descriptor instead.
 func (*CreateTopicResponse) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{6}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{6}
 }
 
 type TopicMetadata struct {
@@ -467,7 +470,7 @@ type TopicMetadata struct {
 
 func (x *TopicMetadata) Reset() {
 	*x = TopicMetadata{}
-	mi := &file_broker_proto_msgTypes[7]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -479,7 +482,7 @@ func (x *TopicMetadata) String() string {
 func (*TopicMetadata) ProtoMessage() {}
 
 func (x *TopicMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[7]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -492,7 +495,7 @@ func (x *TopicMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TopicMetadata.ProtoReflect.Descriptor instead.
 func (*TopicMetadata) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{7}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *TopicMetadata) GetName() string {
@@ -517,7 +520,7 @@ type ListTopicsRequest struct {
 
 func (x *ListTopicsRequest) Reset() {
 	*x = ListTopicsRequest{}
-	mi := &file_broker_proto_msgTypes[8]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -529,7 +532,7 @@ func (x *ListTopicsRequest) String() string {
 func (*ListTopicsRequest) ProtoMessage() {}
 
 func (x *ListTopicsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[8]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -542,7 +545,7 @@ func (x *ListTopicsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTopicsRequest.ProtoReflect.Descriptor instead.
 func (*ListTopicsRequest) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{8}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{8}
 }
 
 type ListTopicsResponse struct {
@@ -554,7 +557,7 @@ type ListTopicsResponse struct {
 
 func (x *ListTopicsResponse) Reset() {
 	*x = ListTopicsResponse{}
-	mi := &file_broker_proto_msgTypes[9]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +569,7 @@ func (x *ListTopicsResponse) String() string {
 func (*ListTopicsResponse) ProtoMessage() {}
 
 func (x *ListTopicsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_broker_proto_msgTypes[9]
+	mi := &file_logbroker_v1_broker_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +582,7 @@ func (x *ListTopicsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTopicsResponse.ProtoReflect.Descriptor instead.
 func (*ListTopicsResponse) Descriptor() ([]byte, []int) {
-	return file_broker_proto_rawDescGZIP(), []int{9}
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListTopicsResponse) GetTopics() []*TopicMetadata {
@@ -589,24 +592,24 @@ func (x *ListTopicsResponse) GetTopics() []*TopicMetadata {
 	return nil
 }
 
-var File_broker_proto protoreflect.FileDescriptor
+var File_logbroker_v1_broker_proto protoreflect.FileDescriptor
 
-const file_broker_proto_rawDesc = "" +
+const file_logbroker_v1_broker_proto_rawDesc = "" +
 	"\n" +
-	"\fbroker.proto\x12\x06broker\"0\n" +
+	"\x19logbroker/v1/broker.proto\x12\flogbroker.v1\"0\n" +
 	"\x06Record\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value\"h\n" +
-	"\bLogEntry\x12\x16\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value\"o\n" +
+	"\x0fConsumeResponse\x12\x16\n" +
 	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x1c\n" +
 	"\ttimestamp\x18\x04 \x01(\x04R\ttimestamp\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\fR\x03key\x12\x14\n" +
-	"\x05value\x18\x03 \x01(\fR\x05value\"\x90\x01\n" +
+	"\x05value\x18\x03 \x01(\fR\x05value\"\x9c\x01\n" +
 	"\x0eProduceRequest\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1c\n" +
-	"\tpartition\x18\x02 \x01(\rR\tpartition\x12(\n" +
-	"\arecords\x18\x03 \x03(\v2\x0e.broker.RecordR\arecords\x12 \n" +
-	"\x04acks\x18\x04 \x01(\x0e2\f.broker.AcksR\x04acks\"+\n" +
+	"\tpartition\x18\x02 \x01(\rR\tpartition\x12.\n" +
+	"\arecords\x18\x03 \x03(\v2\x14.logbroker.v1.RecordR\arecords\x12&\n" +
+	"\x04acks\x18\x04 \x01(\x0e2\x12.logbroker.v1.AcksR\x04acks\"+\n" +
 	"\x0fProduceResponse\x12\x18\n" +
 	"\aoffsets\x18\x01 \x03(\x04R\aoffsets\"y\n" +
 	"\x0eConsumeRequest\x12\x14\n" +
@@ -623,58 +626,59 @@ const file_broker_proto_rawDesc = "" +
 	"\n" +
 	"partitions\x18\x02 \x03(\rR\n" +
 	"partitions\"\x13\n" +
-	"\x11ListTopicsRequest\"C\n" +
-	"\x12ListTopicsResponse\x12-\n" +
-	"\x06topics\x18\x01 \x03(\v2\x15.broker.TopicMetadataR\x06topics*&\n" +
-	"\x04Acks\x12\r\n" +
-	"\tACKS_NONE\x10\x00\x12\x0f\n" +
-	"\vACKS_LEADER\x10\x012\x8f\x02\n" +
-	"\rBrokerService\x12:\n" +
-	"\aProduce\x12\x16.broker.ProduceRequest\x1a\x17.broker.ProduceResponse\x125\n" +
-	"\aConsume\x12\x16.broker.ConsumeRequest\x1a\x10.broker.LogEntry0\x01\x12F\n" +
-	"\vCreateTopic\x12\x1a.broker.CreateTopicRequest\x1a\x1b.broker.CreateTopicResponse\x12C\n" +
+	"\x11ListTopicsRequest\"I\n" +
+	"\x12ListTopicsResponse\x123\n" +
+	"\x06topics\x18\x01 \x03(\v2\x1b.logbroker.v1.TopicMetadataR\x06topics*<\n" +
+	"\x04Acks\x12\x14\n" +
+	"\x10ACKS_UNSPECIFIED\x10\x00\x12\r\n" +
+	"\tACKS_NONE\x10\x01\x12\x0f\n" +
+	"\vACKS_LEADER\x10\x022\xc6\x02\n" +
+	"\rBrokerService\x12F\n" +
+	"\aProduce\x12\x1c.logbroker.v1.ProduceRequest\x1a\x1d.logbroker.v1.ProduceResponse\x12H\n" +
+	"\aConsume\x12\x1c.logbroker.v1.ConsumeRequest\x1a\x1d.logbroker.v1.ConsumeResponse0\x01\x12R\n" +
+	"\vCreateTopic\x12 .logbroker.v1.CreateTopicRequest\x1a!.logbroker.v1.CreateTopicResponse\x12O\n" +
 	"\n" +
-	"ListTopics\x12\x19.broker.ListTopicsRequest\x1a\x1a.broker.ListTopicsResponseB#Z!github.com/ahmed0427/logbroker/pbb\x06proto3"
+	"ListTopics\x12\x1f.logbroker.v1.ListTopicsRequest\x1a .logbroker.v1.ListTopicsResponseB<Z:github.com/ahmed0427/logbroker/pb/logbroker/v1;logbrokerv1b\x06proto3"
 
 var (
-	file_broker_proto_rawDescOnce sync.Once
-	file_broker_proto_rawDescData []byte
+	file_logbroker_v1_broker_proto_rawDescOnce sync.Once
+	file_logbroker_v1_broker_proto_rawDescData []byte
 )
 
-func file_broker_proto_rawDescGZIP() []byte {
-	file_broker_proto_rawDescOnce.Do(func() {
-		file_broker_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_broker_proto_rawDesc), len(file_broker_proto_rawDesc)))
+func file_logbroker_v1_broker_proto_rawDescGZIP() []byte {
+	file_logbroker_v1_broker_proto_rawDescOnce.Do(func() {
+		file_logbroker_v1_broker_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_logbroker_v1_broker_proto_rawDesc), len(file_logbroker_v1_broker_proto_rawDesc)))
 	})
-	return file_broker_proto_rawDescData
+	return file_logbroker_v1_broker_proto_rawDescData
 }
 
-var file_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
-var file_broker_proto_goTypes = []any{
-	(Acks)(0),                   // 0: broker.Acks
-	(*Record)(nil),              // 1: broker.Record
-	(*LogEntry)(nil),            // 2: broker.LogEntry
-	(*ProduceRequest)(nil),      // 3: broker.ProduceRequest
-	(*ProduceResponse)(nil),     // 4: broker.ProduceResponse
-	(*ConsumeRequest)(nil),      // 5: broker.ConsumeRequest
-	(*CreateTopicRequest)(nil),  // 6: broker.CreateTopicRequest
-	(*CreateTopicResponse)(nil), // 7: broker.CreateTopicResponse
-	(*TopicMetadata)(nil),       // 8: broker.TopicMetadata
-	(*ListTopicsRequest)(nil),   // 9: broker.ListTopicsRequest
-	(*ListTopicsResponse)(nil),  // 10: broker.ListTopicsResponse
+var file_logbroker_v1_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_logbroker_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_logbroker_v1_broker_proto_goTypes = []any{
+	(Acks)(0),                   // 0: logbroker.v1.Acks
+	(*Record)(nil),              // 1: logbroker.v1.Record
+	(*ConsumeResponse)(nil),     // 2: logbroker.v1.ConsumeResponse
+	(*ProduceRequest)(nil),      // 3: logbroker.v1.ProduceRequest
+	(*ProduceResponse)(nil),     // 4: logbroker.v1.ProduceResponse
+	(*ConsumeRequest)(nil),      // 5: logbroker.v1.ConsumeRequest
+	(*CreateTopicRequest)(nil),  // 6: logbroker.v1.CreateTopicRequest
+	(*CreateTopicResponse)(nil), // 7: logbroker.v1.CreateTopicResponse
+	(*TopicMetadata)(nil),       // 8: logbroker.v1.TopicMetadata
+	(*ListTopicsRequest)(nil),   // 9: logbroker.v1.ListTopicsRequest
+	(*ListTopicsResponse)(nil),  // 10: logbroker.v1.ListTopicsResponse
 }
-var file_broker_proto_depIdxs = []int32{
-	1,  // 0: broker.ProduceRequest.records:type_name -> broker.Record
-	0,  // 1: broker.ProduceRequest.acks:type_name -> broker.Acks
-	8,  // 2: broker.ListTopicsResponse.topics:type_name -> broker.TopicMetadata
-	3,  // 3: broker.BrokerService.Produce:input_type -> broker.ProduceRequest
-	5,  // 4: broker.BrokerService.Consume:input_type -> broker.ConsumeRequest
-	6,  // 5: broker.BrokerService.CreateTopic:input_type -> broker.CreateTopicRequest
-	9,  // 6: broker.BrokerService.ListTopics:input_type -> broker.ListTopicsRequest
-	4,  // 7: broker.BrokerService.Produce:output_type -> broker.ProduceResponse
-	2,  // 8: broker.BrokerService.Consume:output_type -> broker.LogEntry
-	7,  // 9: broker.BrokerService.CreateTopic:output_type -> broker.CreateTopicResponse
-	10, // 10: broker.BrokerService.ListTopics:output_type -> broker.ListTopicsResponse
+var file_logbroker_v1_broker_proto_depIdxs = []int32{
+	1,  // 0: logbroker.v1.ProduceRequest.records:type_name -> logbroker.v1.Record
+	0,  // 1: logbroker.v1.ProduceRequest.acks:type_name -> logbroker.v1.Acks
+	8,  // 2: logbroker.v1.ListTopicsResponse.topics:type_name -> logbroker.v1.TopicMetadata
+	3,  // 3: logbroker.v1.BrokerService.Produce:input_type -> logbroker.v1.ProduceRequest
+	5,  // 4: logbroker.v1.BrokerService.Consume:input_type -> logbroker.v1.ConsumeRequest
+	6,  // 5: logbroker.v1.BrokerService.CreateTopic:input_type -> logbroker.v1.CreateTopicRequest
+	9,  // 6: logbroker.v1.BrokerService.ListTopics:input_type -> logbroker.v1.ListTopicsRequest
+	4,  // 7: logbroker.v1.BrokerService.Produce:output_type -> logbroker.v1.ProduceResponse
+	2,  // 8: logbroker.v1.BrokerService.Consume:output_type -> logbroker.v1.ConsumeResponse
+	7,  // 9: logbroker.v1.BrokerService.CreateTopic:output_type -> logbroker.v1.CreateTopicResponse
+	10, // 10: logbroker.v1.BrokerService.ListTopics:output_type -> logbroker.v1.ListTopicsResponse
 	7,  // [7:11] is the sub-list for method output_type
 	3,  // [3:7] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
@@ -682,27 +686,27 @@ var file_broker_proto_depIdxs = []int32{
 	0,  // [0:3] is the sub-list for field type_name
 }
 
-func init() { file_broker_proto_init() }
-func file_broker_proto_init() {
-	if File_broker_proto != nil {
+func init() { file_logbroker_v1_broker_proto_init() }
+func file_logbroker_v1_broker_proto_init() {
+	if File_logbroker_v1_broker_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_broker_proto_rawDesc), len(file_broker_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_logbroker_v1_broker_proto_rawDesc), len(file_logbroker_v1_broker_proto_rawDesc)),
 			NumEnums:      1,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_broker_proto_goTypes,
-		DependencyIndexes: file_broker_proto_depIdxs,
-		EnumInfos:         file_broker_proto_enumTypes,
-		MessageInfos:      file_broker_proto_msgTypes,
+		GoTypes:           file_logbroker_v1_broker_proto_goTypes,
+		DependencyIndexes: file_logbroker_v1_broker_proto_depIdxs,
+		EnumInfos:         file_logbroker_v1_broker_proto_enumTypes,
+		MessageInfos:      file_logbroker_v1_broker_proto_msgTypes,
 	}.Build()
-	File_broker_proto = out.File
-	file_broker_proto_goTypes = nil
-	file_broker_proto_depIdxs = nil
+	File_logbroker_v1_broker_proto = out.File
+	file_logbroker_v1_broker_proto_goTypes = nil
+	file_logbroker_v1_broker_proto_depIdxs = nil
 }

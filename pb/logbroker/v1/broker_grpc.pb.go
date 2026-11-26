@@ -2,9 +2,9 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             (unknown)
-// source: broker.proto
+// source: logbroker/v1/broker.proto
 
-package pb
+package logbrokerv1
 
 import (
 	context "context"
@@ -19,10 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	BrokerService_Produce_FullMethodName     = "/broker.BrokerService/Produce"
-	BrokerService_Consume_FullMethodName     = "/broker.BrokerService/Consume"
-	BrokerService_CreateTopic_FullMethodName = "/broker.BrokerService/CreateTopic"
-	BrokerService_ListTopics_FullMethodName  = "/broker.BrokerService/ListTopics"
+	BrokerService_Produce_FullMethodName     = "/logbroker.v1.BrokerService/Produce"
+	BrokerService_Consume_FullMethodName     = "/logbroker.v1.BrokerService/Consume"
+	BrokerService_CreateTopic_FullMethodName = "/logbroker.v1.BrokerService/CreateTopic"
+	BrokerService_ListTopics_FullMethodName  = "/logbroker.v1.BrokerService/ListTopics"
 )
 
 // BrokerServiceClient is the client API for BrokerService service.
@@ -30,7 +30,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BrokerServiceClient interface {
 	Produce(ctx context.Context, in *ProduceRequest, opts ...grpc.CallOption) (*ProduceResponse, error)
-	Consume(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[LogEntry], error)
+	Consume(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ConsumeResponse], error)
 	CreateTopic(ctx context.Context, in *CreateTopicRequest, opts ...grpc.CallOption) (*CreateTopicResponse, error)
 	ListTopics(ctx context.Context, in *ListTopicsRequest, opts ...grpc.CallOption) (*ListTopicsResponse, error)
 }
@@ -53,13 +53,13 @@ func (c *brokerServiceClient) Produce(ctx context.Context, in *ProduceRequest, o
 	return out, nil
 }
 
-func (c *brokerServiceClient) Consume(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[LogEntry], error) {
+func (c *brokerServiceClient) Consume(ctx context.Context, in *ConsumeRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ConsumeResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	stream, err := c.cc.NewStream(ctx, &BrokerService_ServiceDesc.Streams[0], BrokerService_Consume_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[ConsumeRequest, LogEntry]{ClientStream: stream}
+	x := &grpc.GenericClientStream[ConsumeRequest, ConsumeResponse]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -70,7 +70,7 @@ func (c *brokerServiceClient) Consume(ctx context.Context, in *ConsumeRequest, o
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type BrokerService_ConsumeClient = grpc.ServerStreamingClient[LogEntry]
+type BrokerService_ConsumeClient = grpc.ServerStreamingClient[ConsumeResponse]
 
 func (c *brokerServiceClient) CreateTopic(ctx context.Context, in *CreateTopicRequest, opts ...grpc.CallOption) (*CreateTopicResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -97,7 +97,7 @@ func (c *brokerServiceClient) ListTopics(ctx context.Context, in *ListTopicsRequ
 // for forward compatibility.
 type BrokerServiceServer interface {
 	Produce(context.Context, *ProduceRequest) (*ProduceResponse, error)
-	Consume(*ConsumeRequest, grpc.ServerStreamingServer[LogEntry]) error
+	Consume(*ConsumeRequest, grpc.ServerStreamingServer[ConsumeResponse]) error
 	CreateTopic(context.Context, *CreateTopicRequest) (*CreateTopicResponse, error)
 	ListTopics(context.Context, *ListTopicsRequest) (*ListTopicsResponse, error)
 	mustEmbedUnimplementedBrokerServiceServer()
@@ -113,7 +113,7 @@ type UnimplementedBrokerServiceServer struct{}
 func (UnimplementedBrokerServiceServer) Produce(context.Context, *ProduceRequest) (*ProduceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Produce not implemented")
 }
-func (UnimplementedBrokerServiceServer) Consume(*ConsumeRequest, grpc.ServerStreamingServer[LogEntry]) error {
+func (UnimplementedBrokerServiceServer) Consume(*ConsumeRequest, grpc.ServerStreamingServer[ConsumeResponse]) error {
 	return status.Error(codes.Unimplemented, "method Consume not implemented")
 }
 func (UnimplementedBrokerServiceServer) CreateTopic(context.Context, *CreateTopicRequest) (*CreateTopicResponse, error) {
@@ -166,11 +166,11 @@ func _BrokerService_Consume_Handler(srv interface{}, stream grpc.ServerStream) e
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(BrokerServiceServer).Consume(m, &grpc.GenericServerStream[ConsumeRequest, LogEntry]{ServerStream: stream})
+	return srv.(BrokerServiceServer).Consume(m, &grpc.GenericServerStream[ConsumeRequest, ConsumeResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type BrokerService_ConsumeServer = grpc.ServerStreamingServer[LogEntry]
+type BrokerService_ConsumeServer = grpc.ServerStreamingServer[ConsumeResponse]
 
 func _BrokerService_CreateTopic_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateTopicRequest)
@@ -212,7 +212,7 @@ func _BrokerService_ListTopics_Handler(srv interface{}, ctx context.Context, dec
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var BrokerService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "broker.BrokerService",
+	ServiceName: "logbroker.v1.BrokerService",
 	HandlerType: (*BrokerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -235,5 +235,5 @@ var BrokerService_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 	},
-	Metadata: "broker.proto",
+	Metadata: "logbroker/v1/broker.proto",
 }
