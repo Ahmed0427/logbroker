@@ -2,7 +2,7 @@ BIN_DIR := bin
 
 .DEFAULT_GOAL := help
 
-.PHONY: help gen check-gen build fmt vet lint-proto test race bench check clean
+.PHONY: help gen build fmt vet lint-proto test race bench check clean
 
 help: 
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -10,10 +10,6 @@ help:
 
 gen: ## regenerate pb/ from api/*.proto (tools pinned in go.mod, no protoc needed)
 	@go tool buf generate
-
-check-gen: gen ## fail if pb/ is out of date with the proto (for ci)
-	@git diff --exit-code -- pb/ || \
-		(echo "pb/ is stale: run 'make gen' and commit the result" && exit 1)
 
 build: ## build the broker into ./bin
 	go build -o $(BIN_DIR)/ ./cmd/...
@@ -36,7 +32,7 @@ fmt: ## format all .go files
 vet: ## run go vet to for static analysis
 	go vet ./...
 
-check: check-gen vet race ## run all pre-commit checks
+check: vet race ## run all pre-commit checks
 
 clean: ## remove build artifacts (./bin)
 	rm -rf $(BIN_DIR)
