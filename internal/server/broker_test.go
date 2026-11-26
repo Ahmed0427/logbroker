@@ -102,7 +102,7 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 	_, err = consumeClient.Recv()
 	assert.ErrorIs(t, err, io.EOF)
 
-	ctxTimeout, cancel := context.WithTimeout(ctx, 75*time.Millisecond)
+	ctxTimeout, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
 	consumeClient, err = client.Consume(ctxTimeout, &pb.ConsumeRequest{
 		Topic:     "test-topic",

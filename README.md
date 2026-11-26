@@ -43,15 +43,15 @@ The broker exposes gRPC reflection, so grpcurl reads the API from the running
 server. Define a helper once per shell:
 
 ```bash
-lb() { go tool grpcurl -plaintext -d "$2" localhost:50051 "broker.BrokerService/$1"; }
+lb() { go tool grpcurl -plaintext -d "$2" localhost:50051 "logbroker.v1.BrokerService/$1"; }
 ```
 
 Discover the API:
 
 ```bash
 go tool grpcurl -plaintext localhost:50051 list
-go tool grpcurl -plaintext localhost:50051 describe broker.BrokerService
-go tool grpcurl -plaintext localhost:50051 describe broker.ProduceRequest
+go tool grpcurl -plaintext localhost:50051 describe logbroker.v1.BrokerService
+go tool grpcurl -plaintext localhost:50051 describe logbroker.v1.ProduceRequest
 go tool grpcurl -plaintext localhost:50051 grpc.health.v1.Health/Check
 ```
 
@@ -73,24 +73,27 @@ lb Produce "{\"topic\": \"orders\", \"partition\": 0, \"acks\": \"ACKS_LEADER\",
 With `ACKS_LEADER` the record is fsynced before the response. With `ACKS_NONE`
 (the default) it may be lost on a crash.
 
-Consume streams records from `offset` and keeps waiting for new ones until Ctrl+C.
-New records arrive within about 75 ms (the server polls). To print offsets and
-decoded values:
+Consume streams records from `offset` (default 0) and stops at the end of the log.
+`limit` caps how many are sent. With `"follow": true` it keeps waiting for new
+records until Ctrl+C; they arrive within about 100 ms (the server polls).
 
 ```bash
-lb Consume '{"topic": "orders", "partition": 0, "offset": 0, "max_bytes": 1048576}' \
+lb Consume '{"topic": "orders"}'
+lb Consume '{"topic": "orders", "offset": 1, "limit": 1}'
+lb Consume '{"topic": "orders", "follow": true}' \
   | jq -r '"\(.offset // "0") \(.value | @base64d)"'
 ```
 
 Things to know about the JSON and the server:
 
-- `max_bytes` is required in practice: with 0 the stream never sends anything.
 - Fields equal to their zero value are omitted from output, so offset 0 has no
-  `offset` key. 64-bit integers are printed as strings.
-- Producing to or consuming from a partition that doesn't exist creates it. A typo
-  in `topic` creates an empty topic and the consumer waits forever.
-- Consuming an offset that retention already deleted fails with `Internal` rather
-  than a clear "out of range".
+  `offset` key. 64-bit integers are printed as strings. Timestamps print as RFC 3339
+
+- Consuming an offset that retention already deleted fails with OutOfRange,
+  and the message names the earliest offset still kept.
+
+- Producing to a partition that doesn't exist creates it.
+  Consuming from one fails with NotFound.
 
 ## Development
 
