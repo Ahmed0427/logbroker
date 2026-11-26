@@ -41,7 +41,7 @@ func setupTestServer(t *testing.T) (pb.BrokerServiceClient, func()) {
 
 	conn, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(ctx context.Context, s string) (net.Conn, error) {
-			return l.DialContext(context.Background())
+			return l.DialContext(ctx)
 		}),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
