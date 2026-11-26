@@ -20,7 +20,7 @@ import (
 
 func main() {
 	serverAddr := flag.String("server", "localhost:50051", "broker address")
-	timeout := flag.Duration("timeout", 150*time.Millisecond, "request timeout ms")
+	timeout := flag.Duration("timeout", 5*time.Second, "request timeout")
 	flag.Parse()
 
 	if flag.NArg() < 1 {
