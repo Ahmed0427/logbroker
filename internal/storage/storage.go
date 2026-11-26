@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+)
+
+var (
+	ErrPartitionNotFound = errors.New("partition not found")
+	ErrOffsetOutOfRange  = errors.New("offset out of range")
 )
 
 type TopicMetadata struct {
@@ -126,9 +132,14 @@ func (s *LogStorage) Produce(topic string, partitionID uint32,
 func (s *LogStorage) Consume(topic string, partitionID uint32,
 	offset uint64, maxRecords int) ([]*LogEntry, error) {
 
-	p, err := s.GetPartition(topic, partitionID)
-	if err != nil {
-		return nil, err
+	key := fmt.Sprintf("%s-%d", topic, partitionID)
+
+	s.lock.RLock()
+	p, ok := s.partitions[key]
+	s.lock.RUnlock()
+
+	if !ok {
+		return nil, fmt.Errorf("%w: %s", ErrPartitionNotFound, key)
 	}
 
 	return p.ReadRange(offset, maxRecords)

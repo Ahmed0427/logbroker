@@ -15,7 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 )
 
@@ -243,4 +245,15 @@ func TestBrokerServerConsumeLimit(t *testing.T) {
 	}
 	_, err = stream.Recv()
 	assert.ErrorIs(t, err, io.EOF)
+}
+
+func TestBrokerServerConsumeNotFound(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	stream, err := client.Consume(context.Background(), &pb.ConsumeRequest{Topic: "nope"})
+	require.NoError(t, err)
+
+	_, err = stream.Recv()
+	assert.Equal(t, codes.NotFound, status.Code(err))
 }

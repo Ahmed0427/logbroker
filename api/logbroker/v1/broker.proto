@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package logbroker.v1;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/ahmed0427/logbroker/pb/logbroker/v1;logbrokerv1";
 
 service BrokerService {
@@ -18,9 +20,9 @@ message Record {
 
 message ConsumeResponse {
   uint64 offset = 1;
-  uint64 timestamp = 4;
   bytes key = 2;
   bytes value = 3;
+  google.protobuf.Timestamp timestamp = 4;
 }
 
 message ProduceRequest {

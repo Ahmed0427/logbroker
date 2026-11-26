@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	grpc_health "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const consumeBatch = 100
@@ -52,6 +54,16 @@ func (s *BrokerServer) Produce(ctx context.Context,
 	return &pb.ProduceResponse{Offsets: offsets}, nil
 }
 
+func consumeError(err error) error {
+	switch {
+	case errors.Is(err, storage.ErrPartitionNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, storage.ErrOffsetOutOfRange):
+		return status.Error(codes.OutOfRange, err.Error())
+	}
+	return status.Errorf(codes.Internal, "consume failed: %s", err.Error())
+}
+
 func (s *BrokerServer) Consume(
 	req *pb.ConsumeRequest,
 	stream grpc.ServerStreamingServer[pb.ConsumeResponse],
@@ -68,7 +80,7 @@ func (s *BrokerServer) Consume(
 
 		entries, err := s.storage.Consume(req.Topic, req.Partition, offset, n)
 		if err != nil {
-			return status.Errorf(codes.Internal, "consume failed: %s", err.Error())
+			return consumeError(err)
 		}
 
 		if len(entries) == 0 {
@@ -86,7 +98,7 @@ func (s *BrokerServer) Consume(
 		for _, e := range entries {
 			if err := stream.Send(&pb.ConsumeResponse{
 				Offset:    e.Offset,
-				Timestamp: e.Timestamp,
+				Timestamp: timestamppb.New(time.Unix(0, int64(e.Timestamp))),
 				Key:       e.Key,
 				Value:     e.Value,
 			}); err != nil {

@@ -9,6 +9,7 @@ package logbrokerv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -125,9 +126,9 @@ func (x *Record) GetValue() []byte {
 type ConsumeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Offset        uint64                 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
-	Timestamp     uint64                 `protobuf:"varint,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	Key           []byte                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
 	Value         []byte                 `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	Timestamp     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -169,13 +170,6 @@ func (x *ConsumeResponse) GetOffset() uint64 {
 	return 0
 }
 
-func (x *ConsumeResponse) GetTimestamp() uint64 {
-	if x != nil {
-		return x.Timestamp
-	}
-	return 0
-}
-
 func (x *ConsumeResponse) GetKey() []byte {
 	if x != nil {
 		return x.Key
@@ -186,6 +180,13 @@ func (x *ConsumeResponse) GetKey() []byte {
 func (x *ConsumeResponse) GetValue() []byte {
 	if x != nil {
 		return x.Value
+	}
+	return nil
+}
+
+func (x *ConsumeResponse) GetTimestamp() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Timestamp
 	}
 	return nil
 }
@@ -606,15 +607,15 @@ var File_logbroker_v1_broker_proto protoreflect.FileDescriptor
 
 const file_logbroker_v1_broker_proto_rawDesc = "" +
 	"\n" +
-	"\x19logbroker/v1/broker.proto\x12\flogbroker.v1\"0\n" +
+	"\x19logbroker/v1/broker.proto\x12\flogbroker.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"0\n" +
 	"\x06Record\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value\"o\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value\"\x8b\x01\n" +
 	"\x0fConsumeResponse\x12\x16\n" +
-	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x1c\n" +
-	"\ttimestamp\x18\x04 \x01(\x04R\ttimestamp\x12\x10\n" +
+	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\fR\x03key\x12\x14\n" +
-	"\x05value\x18\x03 \x01(\fR\x05value\"\x9c\x01\n" +
+	"\x05value\x18\x03 \x01(\fR\x05value\x128\n" +
+	"\ttimestamp\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\ttimestamp\"\x9c\x01\n" +
 	"\x0eProduceRequest\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1c\n" +
 	"\tpartition\x18\x02 \x01(\rR\tpartition\x12.\n" +
@@ -666,35 +667,37 @@ func file_logbroker_v1_broker_proto_rawDescGZIP() []byte {
 var file_logbroker_v1_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_logbroker_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_logbroker_v1_broker_proto_goTypes = []any{
-	(Acks)(0),                   // 0: logbroker.v1.Acks
-	(*Record)(nil),              // 1: logbroker.v1.Record
-	(*ConsumeResponse)(nil),     // 2: logbroker.v1.ConsumeResponse
-	(*ProduceRequest)(nil),      // 3: logbroker.v1.ProduceRequest
-	(*ProduceResponse)(nil),     // 4: logbroker.v1.ProduceResponse
-	(*ConsumeRequest)(nil),      // 5: logbroker.v1.ConsumeRequest
-	(*CreateTopicRequest)(nil),  // 6: logbroker.v1.CreateTopicRequest
-	(*CreateTopicResponse)(nil), // 7: logbroker.v1.CreateTopicResponse
-	(*TopicMetadata)(nil),       // 8: logbroker.v1.TopicMetadata
-	(*ListTopicsRequest)(nil),   // 9: logbroker.v1.ListTopicsRequest
-	(*ListTopicsResponse)(nil),  // 10: logbroker.v1.ListTopicsResponse
+	(Acks)(0),                     // 0: logbroker.v1.Acks
+	(*Record)(nil),                // 1: logbroker.v1.Record
+	(*ConsumeResponse)(nil),       // 2: logbroker.v1.ConsumeResponse
+	(*ProduceRequest)(nil),        // 3: logbroker.v1.ProduceRequest
+	(*ProduceResponse)(nil),       // 4: logbroker.v1.ProduceResponse
+	(*ConsumeRequest)(nil),        // 5: logbroker.v1.ConsumeRequest
+	(*CreateTopicRequest)(nil),    // 6: logbroker.v1.CreateTopicRequest
+	(*CreateTopicResponse)(nil),   // 7: logbroker.v1.CreateTopicResponse
+	(*TopicMetadata)(nil),         // 8: logbroker.v1.TopicMetadata
+	(*ListTopicsRequest)(nil),     // 9: logbroker.v1.ListTopicsRequest
+	(*ListTopicsResponse)(nil),    // 10: logbroker.v1.ListTopicsResponse
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
 }
 var file_logbroker_v1_broker_proto_depIdxs = []int32{
-	1,  // 0: logbroker.v1.ProduceRequest.records:type_name -> logbroker.v1.Record
-	0,  // 1: logbroker.v1.ProduceRequest.acks:type_name -> logbroker.v1.Acks
-	8,  // 2: logbroker.v1.ListTopicsResponse.topics:type_name -> logbroker.v1.TopicMetadata
-	3,  // 3: logbroker.v1.BrokerService.Produce:input_type -> logbroker.v1.ProduceRequest
-	5,  // 4: logbroker.v1.BrokerService.Consume:input_type -> logbroker.v1.ConsumeRequest
-	6,  // 5: logbroker.v1.BrokerService.CreateTopic:input_type -> logbroker.v1.CreateTopicRequest
-	9,  // 6: logbroker.v1.BrokerService.ListTopics:input_type -> logbroker.v1.ListTopicsRequest
-	4,  // 7: logbroker.v1.BrokerService.Produce:output_type -> logbroker.v1.ProduceResponse
-	2,  // 8: logbroker.v1.BrokerService.Consume:output_type -> logbroker.v1.ConsumeResponse
-	7,  // 9: logbroker.v1.BrokerService.CreateTopic:output_type -> logbroker.v1.CreateTopicResponse
-	10, // 10: logbroker.v1.BrokerService.ListTopics:output_type -> logbroker.v1.ListTopicsResponse
-	7,  // [7:11] is the sub-list for method output_type
-	3,  // [3:7] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	11, // 0: logbroker.v1.ConsumeResponse.timestamp:type_name -> google.protobuf.Timestamp
+	1,  // 1: logbroker.v1.ProduceRequest.records:type_name -> logbroker.v1.Record
+	0,  // 2: logbroker.v1.ProduceRequest.acks:type_name -> logbroker.v1.Acks
+	8,  // 3: logbroker.v1.ListTopicsResponse.topics:type_name -> logbroker.v1.TopicMetadata
+	3,  // 4: logbroker.v1.BrokerService.Produce:input_type -> logbroker.v1.ProduceRequest
+	5,  // 5: logbroker.v1.BrokerService.Consume:input_type -> logbroker.v1.ConsumeRequest
+	6,  // 6: logbroker.v1.BrokerService.CreateTopic:input_type -> logbroker.v1.CreateTopicRequest
+	9,  // 7: logbroker.v1.BrokerService.ListTopics:input_type -> logbroker.v1.ListTopicsRequest
+	4,  // 8: logbroker.v1.BrokerService.Produce:output_type -> logbroker.v1.ProduceResponse
+	2,  // 9: logbroker.v1.BrokerService.Consume:output_type -> logbroker.v1.ConsumeResponse
+	7,  // 10: logbroker.v1.BrokerService.CreateTopic:output_type -> logbroker.v1.CreateTopicResponse
+	10, // 11: logbroker.v1.BrokerService.ListTopics:output_type -> logbroker.v1.ListTopicsResponse
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_logbroker_v1_broker_proto_init() }

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -615,5 +616,27 @@ func TestStorageMetadata(t *testing.T) {
 	}
 	if len(paymentsPartitions) != 1 || paymentsPartitions[0] != 0 {
 		t.Fatalf("unexpected payments partitions: %v", paymentsPartitions)
+	}
+}
+
+func TestLogStorageConsumeErrors(t *testing.T) {
+	st, err := NewLogStorage(t.TempDir(), 64, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	if _, err := st.Consume("missing", 0, 0, 10); !errors.Is(err, ErrPartitionNotFound) {
+		t.Errorf("expected ErrPartitionNotFound, got %v", err)
+	}
+
+	for i := 0; i < 5; i++ {
+		if _, err := st.Produce("t", 0, nil, []byte("data")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := st.Consume("t", 0, 0, 10); !errors.Is(err, ErrOffsetOutOfRange) {
+		t.Errorf("expected ErrOffsetOutOfRange, got %v", err)
 	}
 }

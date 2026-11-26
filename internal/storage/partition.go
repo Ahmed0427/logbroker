@@ -149,6 +149,11 @@ func (p *LogPartition) ReadRange(startOffset uint64, maxRecords int) ([]*LogEntr
 	p.lock.RLock()
 	defer p.lock.RUnlock()
 
+	if len(p.segments) > 0 && startOffset < p.segments[0].baseOffset {
+		return nil, fmt.Errorf("%w: earliest offset is %d",
+			ErrOffsetOutOfRange, p.segments[0].baseOffset)
+	}
+
 	var entries []*LogEntry
 	var size int
 
