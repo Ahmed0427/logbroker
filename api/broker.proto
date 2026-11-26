@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package broker;
 
-option go_package = "./pb";
+option go_package = "github.com/ahmed0427/logbroker/pb";
 
 // Service Definition
 

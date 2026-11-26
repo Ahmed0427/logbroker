@@ -150,7 +150,6 @@ func runConsume(client pb.BrokerServiceClient) {
 	topic := fs.String("topic", "", "topic name")
 	partition := fs.Uint("partition", 0, "partition id")
 	offset := fs.Uint64("offset", 0, "starting offset")
-	group := fs.String("group", "", "consumer group")
 	fs.Parse(flag.Args()[1:])
 
 	if *topic == "" {
@@ -170,11 +169,10 @@ func runConsume(client pb.BrokerServiceClient) {
 	}()
 
 	stream, err := client.Consume(ctx, &pb.ConsumeRequest{
-		Topic:         *topic,
-		Partition:     uint32(*partition),
-		Offset:        *offset,
-		ConsumerGroup: *group,
-		MaxBytes:      1024 * 1024,
+		Topic:     *topic,
+		Partition: uint32(*partition),
+		Offset:    *offset,
+		MaxBytes:  1024 * 1024,
 	})
 	if err != nil {
 		log.Fatalf("consume failed: %v", err)
