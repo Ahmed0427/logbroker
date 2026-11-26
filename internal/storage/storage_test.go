@@ -82,7 +82,7 @@ func TestLogStorageBasic(t *testing.T) {
 		}
 	}
 
-	entries, err = storage.Consume("test-topic", 0, 0, 100) // Small limit
+	entries, err = storage.Consume("test-topic", 0, 0, 3) // Small limit
 	if err != nil {
 		t.Fatalf("Failed to consume with limit: %v", err)
 	}
@@ -444,13 +444,12 @@ func TestLogStorageEdgeCases(t *testing.T) {
 		t.Errorf("Expected no entries from large offset, got %d", len(entries))
 	}
 
-	// Test negative maxBytes (should be handled gracefully by caller, but test anyway)
 	entries, err = storage.Consume("test", 0, 0, 0)
 	if err != nil {
-		t.Fatalf("Failed to consume with maxBytes 0: %v", err)
+		t.Fatalf("Failed to consume with maxRecords 0: %v", err)
 	}
 	if len(entries) != 0 {
-		t.Errorf("Expected no entries with maxBytes 0, got %d", len(entries))
+		t.Errorf("Expected no entries with maxRecords 0, got %d", len(entries))
 	}
 }
 

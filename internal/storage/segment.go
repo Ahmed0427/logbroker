@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 const indexInterval = 4096
@@ -214,31 +213,6 @@ func (s *LogSegment) Read(targetOffset uint64) (*LogEntry, error) {
 	}
 
 	return nil, fmt.Errorf("offset %d: entry not found in segment", targetOffset)
-}
-
-func (s *LogSegment) ReadRange(startOffset uint64, maxSize uint32) ([]*LogEntry, error) {
-	entries := []*LogEntry{}
-	if maxSize == 0 {
-		return entries, nil
-	}
-
-	var currentSize uint32
-	for {
-		entry, err := s.Read(startOffset)
-		if err != nil {
-			if strings.Contains(err.Error(), "not found") {
-				break
-			}
-			return nil, err
-		}
-		entries = append(entries, entry)
-		currentSize += uint32(len(entry.Key) + len(entry.Value))
-		if currentSize >= maxSize {
-			break
-		}
-		startOffset++
-	}
-	return entries, nil
 }
 
 func (s *LogSegment) RebuildIndex() (uint64, error) {

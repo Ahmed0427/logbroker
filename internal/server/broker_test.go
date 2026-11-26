@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"strings"
@@ -82,7 +83,6 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 		Topic:     "test-topic",
 		Partition: 0,
 		Offset:    0,
-		MaxBytes:  1024,
 	})
 	require.NoError(t, err)
 
@@ -97,6 +97,8 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 	assert.Equal(t, uint64(1), msg.Offset)
 	assert.Equal(t, []byte("key2"), msg.Key)
 	assert.Equal(t, []byte("value2"), msg.Value)
+	_, err = consumeClient.Recv()
+	assert.ErrorIs(t, err, io.EOF)
 
 	ctxTimeout, cancel := context.WithTimeout(ctx, 75*time.Millisecond)
 	defer cancel()
@@ -104,7 +106,7 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 		Topic:     "test-topic",
 		Partition: 0,
 		Offset:    2,
-		MaxBytes:  1024,
+		Follow:    true,
 	})
 	require.NoError(t, err)
 
@@ -201,7 +203,6 @@ func TestHighConcurrency(t *testing.T) {
 			Topic:     topic,
 			Partition: uint32(p),
 			Offset:    0,
-			MaxBytes:  1024 * 1024,
 		})
 		require.NoError(t, err)
 
@@ -217,4 +218,29 @@ func TestHighConcurrency(t *testing.T) {
 		require.Equal(t, numMessages*numProducers/5, count)
 		cancel()
 	}
+}
+
+func TestBrokerServerConsumeLimit(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	ctx := context.Background()
+
+	records := make([]*pb.Record, 5)
+	for i := range records {
+		records[i] = &pb.Record{Value: []byte("v")}
+	}
+	_, err := client.Produce(ctx, &pb.ProduceRequest{Topic: "t", Records: records})
+	require.NoError(t, err)
+
+	stream, err := client.Consume(ctx, &pb.ConsumeRequest{Topic: "t", Offset: 1, Limit: 3})
+	require.NoError(t, err)
+
+	for want := uint64(1); want <= 3; want++ {
+		msg, err := stream.Recv()
+		require.NoError(t, err)
+		assert.Equal(t, want, msg.Offset)
+	}
+	_, err = stream.Recv()
+	assert.ErrorIs(t, err, io.EOF)
 }

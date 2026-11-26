@@ -306,10 +306,13 @@ type ConsumeRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Topic     string                 `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
 	Partition uint32                 `protobuf:"varint,2,opt,name=partition,proto3" json:"partition,omitempty"`
-	// Starting offset
+	// starting offset
 	Offset uint64 `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
-	// Max bytes per response batch
-	MaxBytes      uint32 `protobuf:"varint,5,opt,name=max_bytes,json=maxBytes,proto3" json:"max_bytes,omitempty"`
+	// 0 means no limit
+	Limit uint32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// false: stop at the end of the log
+	// true: wait for new records
+	Follow        bool `protobuf:"varint,7,opt,name=follow,proto3" json:"follow,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -365,11 +368,18 @@ func (x *ConsumeRequest) GetOffset() uint64 {
 	return 0
 }
 
-func (x *ConsumeRequest) GetMaxBytes() uint32 {
+func (x *ConsumeRequest) GetLimit() uint32 {
 	if x != nil {
-		return x.MaxBytes
+		return x.Limit
 	}
 	return 0
+}
+
+func (x *ConsumeRequest) GetFollow() bool {
+	if x != nil {
+		return x.Follow
+	}
+	return false
 }
 
 type CreateTopicRequest struct {
@@ -611,12 +621,13 @@ const file_logbroker_v1_broker_proto_rawDesc = "" +
 	"\arecords\x18\x03 \x03(\v2\x14.logbroker.v1.RecordR\arecords\x12&\n" +
 	"\x04acks\x18\x04 \x01(\x0e2\x12.logbroker.v1.AcksR\x04acks\"+\n" +
 	"\x0fProduceResponse\x12\x18\n" +
-	"\aoffsets\x18\x01 \x03(\x04R\aoffsets\"y\n" +
+	"\aoffsets\x18\x01 \x03(\x04R\aoffsets\"\x8a\x01\n" +
 	"\x0eConsumeRequest\x12\x14\n" +
 	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1c\n" +
 	"\tpartition\x18\x02 \x01(\rR\tpartition\x12\x16\n" +
-	"\x06offset\x18\x03 \x01(\x04R\x06offset\x12\x1b\n" +
-	"\tmax_bytes\x18\x05 \x01(\rR\bmaxBytes\"O\n" +
+	"\x06offset\x18\x03 \x01(\x04R\x06offset\x12\x14\n" +
+	"\x05limit\x18\x06 \x01(\rR\x05limit\x12\x16\n" +
+	"\x06follow\x18\a \x01(\bR\x06follow\"O\n" +
 	"\x12CreateTopicRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
 	"\x0enum_partitions\x18\x02 \x01(\rR\rnumPartitions\"\x15\n" +

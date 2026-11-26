@@ -153,23 +153,6 @@ func TestLogSegmentSparseIndexScanning(t *testing.T) {
 			t.Errorf("Unexpected value")
 		}
 	}
-
-	for i := 0; i < 100; i += 10 {
-		// key length = 1
-		maxSize := uint32((len(largeVal) + 1) * i)
-		ents, err := segment.ReadRange(0, maxSize)
-		if err != nil {
-			t.Fatalf("Failed to read rand from offset 0: %v", err)
-		}
-		if len(ents) != i {
-			t.Fatalf("Expected to read %d entries, got: %d", i+1, len(ents))
-		}
-		for j := 0; j < len(ents); j++ {
-			if string(ents[j].Key) != fmt.Sprintf("%d", j) {
-				t.Fatalf("Expected to read %d entries, got: %s", j, string(ents[j].Key))
-			}
-		}
-	}
 }
 
 func TestLogSegmentCorruptedIndex(t *testing.T) {

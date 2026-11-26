@@ -145,40 +145,23 @@ func (p *LogPartition) Read(offset uint64) (*LogEntry, error) {
 	return p.segments[i].Read(offset)
 }
 
-func (p *LogPartition) ReadRange(startOffset uint64, maxBytes uint32) ([]*LogEntry, error) {
+func (p *LogPartition) ReadRange(startOffset uint64, maxRecords int) ([]*LogEntry, error) {
 	p.lock.RLock()
 	defer p.lock.RUnlock()
 
 	var entries []*LogEntry
-	if len(p.segments) == 0 {
-		return entries, nil
-	}
+	var size int
 
-	var bytesRead uint32
-
-	if startOffset >= p.nextOffset {
-		return entries, nil
-	}
-
-	segmentIdx := p.findSegmentIndex(startOffset)
-
-	for i := segmentIdx; i < len(p.segments); i++ {
-		segment := p.segments[i]
-		segmentEntries, err := segment.ReadRange(startOffset, maxBytes-bytesRead)
+	for off := startOffset; off < p.nextOffset; off++ {
+		if len(entries) >= maxRecords {
+			break
+		}
+		e, err := p.segments[p.findSegmentIndex(off)].Read(off)
 		if err != nil {
 			return entries, err
 		}
-
-		entries = append(entries, segmentEntries...)
-		startOffset += uint64(len(segmentEntries))
-
-		for _, entry := range segmentEntries {
-			bytesRead += uint32(len(entry.Key) + len(entry.Value))
-		}
-
-		if bytesRead >= maxBytes {
-			break
-		}
+		entries = append(entries, e)
+		size += len(e.Key) + len(e.Value)
 	}
 
 	return entries, nil

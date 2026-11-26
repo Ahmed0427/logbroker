@@ -37,12 +37,13 @@ message ProduceResponse {
 message ConsumeRequest {
   string topic = 1;
   uint32 partition = 2;
-
-  // Starting offset
+  // starting offset
   uint64 offset = 3;
-
-  // Max bytes per response batch
-  uint32 max_bytes = 5;
+  // 0 means no limit
+  uint32 limit = 6;
+  // false: stop at the end of the log
+  // true: wait for new records
+  bool follow = 7;
 }
 
 message CreateTopicRequest {

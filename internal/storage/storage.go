@@ -124,14 +124,14 @@ func (s *LogStorage) Produce(topic string, partitionID uint32,
 }
 
 func (s *LogStorage) Consume(topic string, partitionID uint32,
-	offset uint64, maxBytes uint32) ([]*LogEntry, error) {
+	offset uint64, maxRecords int) ([]*LogEntry, error) {
 
 	p, err := s.GetPartition(topic, partitionID)
 	if err != nil {
 		return nil, err
 	}
 
-	return p.ReadRange(offset, maxBytes)
+	return p.ReadRange(offset, maxRecords)
 }
 
 func (s *LogStorage) GetHighWatermark(topic string, partition uint32) (uint64, error) {

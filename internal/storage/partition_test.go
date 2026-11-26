@@ -150,18 +150,13 @@ func TestLogPartitionReadRange(t *testing.T) {
 		}
 	})
 
-	t.Run("RespectMaxBytes", func(t *testing.T) {
-		// Ask for offset 0, but only 10 bytes of data
-		// Since each entry's value "data" is 4 bytes and key is 1,
-		// it should return exactly 2 entries.
-		var maxBytes uint32 = 10
-		entries, err := p.ReadRange(0, maxBytes)
+	t.Run("RespectMaxRecords", func(t *testing.T) {
+		entries, err := p.ReadRange(0, 2)
 		if err != nil {
 			t.Fatal(err)
 		}
-
-		if len(entries) > 2 {
-			t.Errorf("ReadRange exceeded maxBytes: got %d entries", len(entries))
+		if len(entries) != 2 {
+			t.Errorf("expected 2 entries, got %d", len(entries))
 		}
 	})
 

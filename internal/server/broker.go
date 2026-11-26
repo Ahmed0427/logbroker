@@ -15,6 +15,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+const consumeBatch = 100
+
 type BrokerServer struct {
 	storage *storage.LogStorage
 	pb.UnimplementedBrokerServiceServer
@@ -56,23 +58,27 @@ func (s *BrokerServer) Consume(
 ) error {
 
 	offset := req.Offset
+	var sent uint32
 
-	for {
-		entries, err := s.storage.Consume(
-			req.Topic,
-			req.Partition,
-			offset,
-			req.MaxBytes,
-		)
+	for req.Limit == 0 || sent < req.Limit {
+		n := consumeBatch
+		if req.Limit > 0 {
+			n = min(n, int(req.Limit-sent))
+		}
+
+		entries, err := s.storage.Consume(req.Topic, req.Partition, offset, n)
 		if err != nil {
 			return status.Errorf(codes.Internal, "consume failed: %s", err.Error())
 		}
 
 		if len(entries) == 0 {
+			if !req.Follow {
+				return nil
+			}
 			select {
 			case <-stream.Context().Done():
 				return nil
-			case <-time.After(75 * time.Millisecond):
+			case <-time.After(100 * time.Millisecond):
 				continue
 			}
 		}
@@ -86,9 +92,12 @@ func (s *BrokerServer) Consume(
 			}); err != nil {
 				return err
 			}
-			offset = e.Offset + 1
 		}
+		offset = entries[len(entries)-1].Offset + 1
+		sent += uint32(len(entries))
 	}
+
+	return nil
 }
 
 func (s *BrokerServer) CreateTopic(ctx context.Context,
