@@ -220,6 +220,8 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 		s.indexFile.Close()
 	}
 	os.Remove(s.indexPath)
+	s.sizeSinceLastIndex = 0
+	s.indexCache = nil
 
 	var err error
 	s.indexFile, err = os.OpenFile(s.indexPath, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0644)

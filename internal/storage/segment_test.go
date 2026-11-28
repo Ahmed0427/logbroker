@@ -232,3 +232,36 @@ func TestLogSegmentRemove(t *testing.T) {
 		t.Errorf("expected index file to be deleted, but it still exists")
 	}
 }
+
+func TestLogSegmentRebuildIndexResetsCache(t *testing.T) {
+	dir := t.TempDir()
+
+	seg, err := NewLogSegment(dir, 0, 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := uint64(0); i < 20; i++ {
+		if _, err := seg.Append(&LogEntry{Offset: i, Value: make([]byte, 1000)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seg.Close()
+
+	seg, err = NewLogSegment(dir, 0, 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer seg.Close()
+
+	if _, err := seg.RebuildIndex(); err != nil {
+		t.Fatal(err)
+	}
+
+	onDisk, err := os.ReadFile(seg.indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(seg.indexCache) != len(onDisk) {
+		t.Errorf("index cache has %d bytes, file has %d", len(seg.indexCache), len(onDisk))
+	}
+}

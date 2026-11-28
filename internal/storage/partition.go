@@ -80,6 +80,9 @@ func NewLogPartition(id uint32, dir string, segmentSize, maxNumberOfSegments uin
 }
 
 func (p *LogPartition) Append(key, value []byte) (uint64, error) {
+	if size := headerSize + len(key) + len(value); size > int(p.segmentSize) {
+		return 0, fmt.Errorf("%w: %d > %d", ErrRecordTooLarge, size, p.segmentSize)
+	}
 	p.lock.Lock()
 	defer p.lock.Unlock()
 
@@ -121,12 +124,12 @@ func (p *LogPartition) Append(key, value []byte) (uint64, error) {
 		}
 	}
 
+	p.nextOffset++
+
 	if len(p.segments) > int(p.maxNumberOfSegments) {
 		p.segments[0].Remove()
 		p.segments = p.segments[1:]
 	}
-
-	p.nextOffset++
 	return offset, nil
 }
 

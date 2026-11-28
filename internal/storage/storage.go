@@ -12,6 +12,7 @@ import (
 )
 
 var (
+	ErrRecordTooLarge    = errors.New("record larger than segment size")
 	ErrPartitionNotFound = errors.New("partition not found")
 	ErrOffsetOutOfRange  = errors.New("offset out of range")
 )
