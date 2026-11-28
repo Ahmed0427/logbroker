@@ -5,7 +5,6 @@ import (
 	"io"
 	"net"
 	"os"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -113,8 +112,7 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = consumeClient.Recv()
-	isDeadlineExceeded := strings.Contains(err.Error(), context.DeadlineExceeded.Error())
-	assert.Equal(t, isDeadlineExceeded, true)
+	assert.Equal(t, codes.DeadlineExceeded, status.Code(err))
 }
 
 func TestBrokerServerTopicManagement(t *testing.T) {
@@ -256,4 +254,15 @@ func TestBrokerServerConsumeNotFound(t *testing.T) {
 
 	_, err = stream.Recv()
 	assert.Equal(t, codes.NotFound, status.Code(err))
+}
+
+func TestBrokerServerProduceTooLarge(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	_, err := client.Produce(context.Background(), &pb.ProduceRequest{
+		Topic:   "t",
+		Records: []*pb.Record{{Value: make([]byte, 2048)}},
+	})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }

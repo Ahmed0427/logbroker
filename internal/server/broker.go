@@ -35,6 +35,9 @@ func (s *BrokerServer) Produce(ctx context.Context,
 
 	for _, r := range req.Records {
 		offset, err := s.storage.Produce(req.Topic, req.Partition, r.Key, r.Value)
+		if errors.Is(err, storage.ErrRecordTooLarge) {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "%s", err.Error())
 		}
@@ -89,7 +92,7 @@ func (s *BrokerServer) Consume(
 			}
 			select {
 			case <-stream.Context().Done():
-				return nil
+				return status.FromContextError(stream.Context().Err()).Err()
 			case <-time.After(100 * time.Millisecond):
 				continue
 			}
