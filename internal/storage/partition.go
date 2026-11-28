@@ -58,11 +58,10 @@ func NewLogPartition(id uint32, dir string, segmentSize, maxNumberOfSegments uin
 	var nextOffset uint64 = 0
 	for i, seg := range segments {
 		if i == len(segments)-1 {
-			lastOffset, err := seg.RebuildIndex()
+			nextOffset, err = seg.RebuildIndex()
 			if err != nil {
 				return nil, fmt.Errorf("failed to rebuild active segment index: %w", err)
 			}
-			nextOffset = lastOffset + 1
 			break
 		}
 		if err := seg.Seal(); err != nil {

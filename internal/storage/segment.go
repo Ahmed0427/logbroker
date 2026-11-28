@@ -228,7 +228,7 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 	}
 
 	header := make([]byte, headerSize)
-	var lastOffset uint64
+	var nextOffset = s.baseOffset
 	var currentPos uint32
 
 	for {
@@ -239,7 +239,9 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 			break
 		}
 
-		lastOffset = binary.BigEndian.Uint64(header[offsetPos:timestampPos])
+		offset := binary.BigEndian.Uint64(header[offsetPos:timestampPos])
+		nextOffset = offset + 1
+
 		keyLen := binary.BigEndian.Uint32(header[keyLenPos:valueLenPos])
 		valueLen := binary.BigEndian.Uint32(header[valueLenPos:headerSize])
 
@@ -247,7 +249,7 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 
 		s.sizeSinceLastIndex += entrySize
 		if s.sizeSinceLastIndex > indexInterval {
-			if err = s.appendToIndex(lastOffset, currentPos); err != nil {
+			if err = s.appendToIndex(offset, currentPos); err != nil {
 				return 0, fmt.Errorf("failed to append to index: %w", err)
 			}
 		}
@@ -258,7 +260,7 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 		}
 	}
 
-	return lastOffset, nil
+	return nextOffset, nil
 }
 
 func (s *LogSegment) Flush() error {

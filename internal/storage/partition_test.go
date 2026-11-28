@@ -167,3 +167,27 @@ func TestLogPartitionReadRange(t *testing.T) {
 		}
 	})
 }
+
+func TestLogPartitionReopenEmptySegment(t *testing.T) {
+	dir := t.TempDir()
+
+	seg, err := NewLogSegment(dir, 0, 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seg.Close()
+
+	p, err := NewLogPartition(0, dir, 1024, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+
+	offset, err := p.Append(nil, []byte("v"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if offset != 0 {
+		t.Errorf("expected offset 0, got %d", offset)
+	}
+}
