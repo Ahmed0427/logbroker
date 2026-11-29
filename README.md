@@ -62,6 +62,12 @@ lb CreateTopic '{"name": "orders", "num_partitions": 2}'
 lb ListTopics '{}'
 ```
 
+Returns the earliest retained offset and the next offset to be written:
+
+```bash
+lb GetOffsets '{"topic": "orders"}'
+```
+
 Produce. `key` and `value` are `bytes`, which the JSON mapping encodes as base64:
 
 ```bash
