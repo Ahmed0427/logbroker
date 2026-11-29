@@ -266,3 +266,32 @@ func TestBrokerServerProduceTooLarge(t *testing.T) {
 	})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
+
+func TestBrokerServerGetOffsets(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	ctx := context.Background()
+
+	_, err := client.GetOffsets(ctx, &pb.GetOffsetsRequest{Topic: "t"})
+	assert.Equal(t, codes.NotFound, status.Code(err))
+
+	_, err = client.Produce(ctx, &pb.ProduceRequest{
+		Topic:   "t",
+		Records: []*pb.Record{{Value: []byte("a")}, {Value: []byte("b")}},
+	})
+	require.NoError(t, err)
+
+	resp, err := client.GetOffsets(ctx, &pb.GetOffsetsRequest{Topic: "t"})
+	require.NoError(t, err)
+	assert.Equal(t, uint64(0), resp.Earliest)
+	assert.Equal(t, uint64(2), resp.Latest)
+}
+
+func TestBrokerServerInvalidTopic(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+	ctr := pb.CreateTopicRequest{Name: "../escape"}
+	_, err := client.CreateTopic(context.Background(), &ctr)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}

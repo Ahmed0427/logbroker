@@ -35,11 +35,8 @@ func (s *BrokerServer) Produce(ctx context.Context,
 
 	for _, r := range req.Records {
 		offset, err := s.storage.Produce(req.Topic, req.Partition, r.Key, r.Value)
-		if errors.Is(err, storage.ErrRecordTooLarge) {
-			return nil, status.Error(codes.InvalidArgument, err.Error())
-		}
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "%s", err.Error())
+			return nil, storageError(err)
 		}
 		offsets = append(offsets, offset)
 	}
@@ -57,14 +54,16 @@ func (s *BrokerServer) Produce(ctx context.Context,
 	return &pb.ProduceResponse{Offsets: offsets}, nil
 }
 
-func consumeError(err error) error {
+func storageError(err error) error {
 	switch {
+	case errors.Is(err, storage.ErrInvalidTopic), errors.Is(err, storage.ErrRecordTooLarge):
+		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, storage.ErrPartitionNotFound):
 		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, storage.ErrOffsetOutOfRange):
 		return status.Error(codes.OutOfRange, err.Error())
 	}
-	return status.Errorf(codes.Internal, "consume failed: %s", err.Error())
+	return status.Error(codes.Internal, err.Error())
 }
 
 func (s *BrokerServer) Consume(
@@ -83,7 +82,7 @@ func (s *BrokerServer) Consume(
 
 		entries, err := s.storage.Consume(req.Topic, req.Partition, offset, n)
 		if err != nil {
-			return consumeError(err)
+			return storageError(err)
 		}
 
 		if len(entries) == 0 {
@@ -118,10 +117,6 @@ func (s *BrokerServer) Consume(
 func (s *BrokerServer) CreateTopic(ctx context.Context,
 	req *pb.CreateTopicRequest) (*pb.CreateTopicResponse, error) {
 
-	if req.Name == "" {
-		return nil, status.Errorf(codes.InvalidArgument, "topic name cannot be empty")
-	}
-
 	if req.NumPartitions == 0 {
 		req.NumPartitions = 1 // default to 1 partition
 	}
@@ -130,7 +125,7 @@ func (s *BrokerServer) CreateTopic(ctx context.Context,
 	for i := uint32(0); i < req.NumPartitions; i++ {
 		_, err := s.storage.GetPartition(req.Name, i)
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "get partition failed: %s", err.Error())
+			return nil, storageError(err)
 		}
 	}
 
@@ -152,6 +147,17 @@ func (s *BrokerServer) ListTopics(ctx context.Context,
 	}
 
 	return &pb.ListTopicsResponse{Topics: topics}, nil
+}
+
+func (s *BrokerServer) GetOffsets(ctx context.Context,
+	req *pb.GetOffsetsRequest) (*pb.GetOffsetsResponse, error) {
+
+	earliest, latest, err := s.storage.Offsets(req.Topic, req.Partition)
+	if err != nil {
+		return nil, storageError(err)
+	}
+
+	return &pb.GetOffsetsResponse{Earliest: earliest, Latest: latest}, nil
 }
 
 func NewGRPCServer(s *storage.LogStorage) *grpc.Server {

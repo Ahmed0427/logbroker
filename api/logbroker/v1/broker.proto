@@ -11,6 +11,7 @@ service BrokerService {
   rpc Consume(ConsumeRequest) returns (stream ConsumeResponse);
   rpc CreateTopic(CreateTopicRequest) returns (CreateTopicResponse);
   rpc ListTopics(ListTopicsRequest) returns (ListTopicsResponse);
+  rpc GetOffsets(GetOffsetsRequest) returns (GetOffsetsResponse);
 }
 
 message Record {
@@ -64,6 +65,18 @@ message ListTopicsRequest {}
 
 message ListTopicsResponse {
   repeated TopicMetadata topics = 1;
+}
+
+message GetOffsetsRequest {
+  string topic = 1;
+  uint32 partition = 2;
+}
+
+message GetOffsetsResponse {
+  // first offset still on disk
+  uint64 earliest = 1;
+  // offset the next record will get
+  uint64 latest = 2;
 }
 
 enum Acks {

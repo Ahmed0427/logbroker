@@ -603,6 +603,112 @@ func (x *ListTopicsResponse) GetTopics() []*TopicMetadata {
 	return nil
 }
 
+type GetOffsetsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Topic         string                 `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
+	Partition     uint32                 `protobuf:"varint,2,opt,name=partition,proto3" json:"partition,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOffsetsRequest) Reset() {
+	*x = GetOffsetsRequest{}
+	mi := &file_logbroker_v1_broker_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOffsetsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOffsetsRequest) ProtoMessage() {}
+
+func (x *GetOffsetsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_logbroker_v1_broker_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOffsetsRequest.ProtoReflect.Descriptor instead.
+func (*GetOffsetsRequest) Descriptor() ([]byte, []int) {
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetOffsetsRequest) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *GetOffsetsRequest) GetPartition() uint32 {
+	if x != nil {
+		return x.Partition
+	}
+	return 0
+}
+
+type GetOffsetsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// first offset still on disk
+	Earliest uint64 `protobuf:"varint,1,opt,name=earliest,proto3" json:"earliest,omitempty"`
+	// offset the next record will get
+	Latest        uint64 `protobuf:"varint,2,opt,name=latest,proto3" json:"latest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOffsetsResponse) Reset() {
+	*x = GetOffsetsResponse{}
+	mi := &file_logbroker_v1_broker_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOffsetsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOffsetsResponse) ProtoMessage() {}
+
+func (x *GetOffsetsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_logbroker_v1_broker_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOffsetsResponse.ProtoReflect.Descriptor instead.
+func (*GetOffsetsResponse) Descriptor() ([]byte, []int) {
+	return file_logbroker_v1_broker_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetOffsetsResponse) GetEarliest() uint64 {
+	if x != nil {
+		return x.Earliest
+	}
+	return 0
+}
+
+func (x *GetOffsetsResponse) GetLatest() uint64 {
+	if x != nil {
+		return x.Latest
+	}
+	return 0
+}
+
 var File_logbroker_v1_broker_proto protoreflect.FileDescriptor
 
 const file_logbroker_v1_broker_proto_rawDesc = "" +
@@ -640,17 +746,25 @@ const file_logbroker_v1_broker_proto_rawDesc = "" +
 	"partitions\"\x13\n" +
 	"\x11ListTopicsRequest\"I\n" +
 	"\x12ListTopicsResponse\x123\n" +
-	"\x06topics\x18\x01 \x03(\v2\x1b.logbroker.v1.TopicMetadataR\x06topics*<\n" +
+	"\x06topics\x18\x01 \x03(\v2\x1b.logbroker.v1.TopicMetadataR\x06topics\"G\n" +
+	"\x11GetOffsetsRequest\x12\x14\n" +
+	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1c\n" +
+	"\tpartition\x18\x02 \x01(\rR\tpartition\"H\n" +
+	"\x12GetOffsetsResponse\x12\x1a\n" +
+	"\bearliest\x18\x01 \x01(\x04R\bearliest\x12\x16\n" +
+	"\x06latest\x18\x02 \x01(\x04R\x06latest*<\n" +
 	"\x04Acks\x12\x14\n" +
 	"\x10ACKS_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tACKS_NONE\x10\x01\x12\x0f\n" +
-	"\vACKS_LEADER\x10\x022\xc6\x02\n" +
+	"\vACKS_LEADER\x10\x022\x97\x03\n" +
 	"\rBrokerService\x12F\n" +
 	"\aProduce\x12\x1c.logbroker.v1.ProduceRequest\x1a\x1d.logbroker.v1.ProduceResponse\x12H\n" +
 	"\aConsume\x12\x1c.logbroker.v1.ConsumeRequest\x1a\x1d.logbroker.v1.ConsumeResponse0\x01\x12R\n" +
 	"\vCreateTopic\x12 .logbroker.v1.CreateTopicRequest\x1a!.logbroker.v1.CreateTopicResponse\x12O\n" +
 	"\n" +
-	"ListTopics\x12\x1f.logbroker.v1.ListTopicsRequest\x1a .logbroker.v1.ListTopicsResponseB<Z:github.com/ahmed0427/logbroker/pb/logbroker/v1;logbrokerv1b\x06proto3"
+	"ListTopics\x12\x1f.logbroker.v1.ListTopicsRequest\x1a .logbroker.v1.ListTopicsResponse\x12O\n" +
+	"\n" +
+	"GetOffsets\x12\x1f.logbroker.v1.GetOffsetsRequest\x1a .logbroker.v1.GetOffsetsResponseB<Z:github.com/ahmed0427/logbroker/pb/logbroker/v1;logbrokerv1b\x06proto3"
 
 var (
 	file_logbroker_v1_broker_proto_rawDescOnce sync.Once
@@ -665,7 +779,7 @@ func file_logbroker_v1_broker_proto_rawDescGZIP() []byte {
 }
 
 var file_logbroker_v1_broker_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_logbroker_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_logbroker_v1_broker_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_logbroker_v1_broker_proto_goTypes = []any{
 	(Acks)(0),                     // 0: logbroker.v1.Acks
 	(*Record)(nil),                // 1: logbroker.v1.Record
@@ -678,10 +792,12 @@ var file_logbroker_v1_broker_proto_goTypes = []any{
 	(*TopicMetadata)(nil),         // 8: logbroker.v1.TopicMetadata
 	(*ListTopicsRequest)(nil),     // 9: logbroker.v1.ListTopicsRequest
 	(*ListTopicsResponse)(nil),    // 10: logbroker.v1.ListTopicsResponse
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*GetOffsetsRequest)(nil),     // 11: logbroker.v1.GetOffsetsRequest
+	(*GetOffsetsResponse)(nil),    // 12: logbroker.v1.GetOffsetsResponse
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_logbroker_v1_broker_proto_depIdxs = []int32{
-	11, // 0: logbroker.v1.ConsumeResponse.timestamp:type_name -> google.protobuf.Timestamp
+	13, // 0: logbroker.v1.ConsumeResponse.timestamp:type_name -> google.protobuf.Timestamp
 	1,  // 1: logbroker.v1.ProduceRequest.records:type_name -> logbroker.v1.Record
 	0,  // 2: logbroker.v1.ProduceRequest.acks:type_name -> logbroker.v1.Acks
 	8,  // 3: logbroker.v1.ListTopicsResponse.topics:type_name -> logbroker.v1.TopicMetadata
@@ -689,12 +805,14 @@ var file_logbroker_v1_broker_proto_depIdxs = []int32{
 	5,  // 5: logbroker.v1.BrokerService.Consume:input_type -> logbroker.v1.ConsumeRequest
 	6,  // 6: logbroker.v1.BrokerService.CreateTopic:input_type -> logbroker.v1.CreateTopicRequest
 	9,  // 7: logbroker.v1.BrokerService.ListTopics:input_type -> logbroker.v1.ListTopicsRequest
-	4,  // 8: logbroker.v1.BrokerService.Produce:output_type -> logbroker.v1.ProduceResponse
-	2,  // 9: logbroker.v1.BrokerService.Consume:output_type -> logbroker.v1.ConsumeResponse
-	7,  // 10: logbroker.v1.BrokerService.CreateTopic:output_type -> logbroker.v1.CreateTopicResponse
-	10, // 11: logbroker.v1.BrokerService.ListTopics:output_type -> logbroker.v1.ListTopicsResponse
-	8,  // [8:12] is the sub-list for method output_type
-	4,  // [4:8] is the sub-list for method input_type
+	11, // 8: logbroker.v1.BrokerService.GetOffsets:input_type -> logbroker.v1.GetOffsetsRequest
+	4,  // 9: logbroker.v1.BrokerService.Produce:output_type -> logbroker.v1.ProduceResponse
+	2,  // 10: logbroker.v1.BrokerService.Consume:output_type -> logbroker.v1.ConsumeResponse
+	7,  // 11: logbroker.v1.BrokerService.CreateTopic:output_type -> logbroker.v1.CreateTopicResponse
+	10, // 12: logbroker.v1.BrokerService.ListTopics:output_type -> logbroker.v1.ListTopicsResponse
+	12, // 13: logbroker.v1.BrokerService.GetOffsets:output_type -> logbroker.v1.GetOffsetsResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -711,7 +829,7 @@ func file_logbroker_v1_broker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_logbroker_v1_broker_proto_rawDesc), len(file_logbroker_v1_broker_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

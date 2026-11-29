@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,10 +13,13 @@ import (
 )
 
 var (
+	ErrInvalidTopic      = errors.New("topic must be 1-200 chars of a-z A-Z 0-9 . _ -")
 	ErrRecordTooLarge    = errors.New("record larger than segment size")
 	ErrPartitionNotFound = errors.New("partition not found")
 	ErrOffsetOutOfRange  = errors.New("offset out of range")
 )
+
+var validTopic = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,200}$`)
 
 type TopicMetadata struct {
 	Name       string
@@ -93,6 +97,10 @@ func NewLogStorage(
 }
 
 func (s *LogStorage) GetPartition(topic string, partitionID uint32) (*LogPartition, error) {
+	if !validTopic.MatchString(topic) {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidTopic, topic)
+	}
+
 	key := fmt.Sprintf("%s-%d", topic, partitionID)
 
 	s.lock.Lock()
@@ -133,6 +141,25 @@ func (s *LogStorage) Produce(topic string, partitionID uint32,
 func (s *LogStorage) Consume(topic string, partitionID uint32,
 	offset uint64, maxRecords int) ([]*LogEntry, error) {
 
+	p, err := s.lookupPartition(topic, partitionID)
+	if err != nil {
+		return nil, err
+	}
+
+	return p.ReadRange(offset, maxRecords)
+}
+
+func (s *LogStorage) Offsets(topic string, partitionID uint32) (uint64, uint64, error) {
+	p, err := s.lookupPartition(topic, partitionID)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	earliest, latest := p.Offsets()
+	return earliest, latest, nil
+}
+
+func (s *LogStorage) lookupPartition(topic string, partitionID uint32) (*LogPartition, error) {
 	key := fmt.Sprintf("%s-%d", topic, partitionID)
 
 	s.lock.RLock()
@@ -142,17 +169,7 @@ func (s *LogStorage) Consume(topic string, partitionID uint32,
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrPartitionNotFound, key)
 	}
-
-	return p.ReadRange(offset, maxRecords)
-}
-
-func (s *LogStorage) GetHighWatermark(topic string, partition uint32) (uint64, error) {
-	p, err := s.GetPartition(topic, partition)
-	if err != nil {
-		return 0, err
-	}
-
-	return p.GetLogEndOffset(), nil
+	return p, nil
 }
 
 func (s *LogStorage) StorageMetadata() []*TopicMetadata {

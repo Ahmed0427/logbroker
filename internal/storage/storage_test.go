@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -203,59 +204,6 @@ func TestLogStorageSegmentRollover(t *testing.T) {
 	}
 }
 
-func TestLogStorageHighWatermark(t *testing.T) {
-	storage, tmpDir := setupTestStorage(t)
-	defer cleanupTestStorage(t, storage, tmpDir)
-
-	// Initial high watermark should be 0
-	hwm, err := storage.GetHighWatermark("test", 0)
-	if err != nil {
-		t.Fatalf("Failed to get initial high watermark: %v", err)
-	}
-	if hwm != 0 {
-		t.Errorf("Initial high watermark should be 0, got %d", hwm)
-	}
-
-	// After producing messages, high watermark should update
-	for i := 0; i < 5; i++ {
-		_, err := storage.Produce("test", 0, []byte(fmt.Sprintf("key-%d", i)), []byte("value"))
-		if err != nil {
-			t.Fatalf("Failed to produce message %d: %v", i, err)
-		}
-
-		hwm, err := storage.GetHighWatermark("test", 0)
-		if err != nil {
-			t.Fatalf("Failed to get high watermark after message %d: %v", i, err)
-		}
-
-		// High watermark should be next offset to be assigned
-		if hwm != uint64(i+1) {
-			t.Errorf("After %d messages, high watermark should be %d, got %d", i+1, i+1, hwm)
-		}
-	}
-
-	_, err = storage.Produce("test", 1, []byte("key"), []byte("value"))
-	if err != nil {
-		t.Fatalf("Failed to produce to partition 1: %v", err)
-	}
-
-	hwm1, err := storage.GetHighWatermark("test", 1)
-	if err != nil {
-		t.Fatalf("Failed to get high watermark for partition 1: %v", err)
-	}
-	if hwm1 != 1 {
-		t.Errorf("Partition 1 high watermark should be 1, got %d", hwm1)
-	}
-
-	hwm0, err := storage.GetHighWatermark("test", 0)
-	if err != nil {
-		t.Fatalf("Failed to get high watermark for partition 0: %v", err)
-	}
-	if hwm0 != 5 {
-		t.Errorf("Partition 0 high watermark should still be 5, got %d", hwm0)
-	}
-}
-
 func TestLogStorageConcurrent(t *testing.T) {
 	storage, tmpDir := setupTestStorage(t)
 	defer cleanupTestStorage(t, storage, tmpDir)
@@ -289,14 +237,14 @@ func TestLogStorageConcurrent(t *testing.T) {
 	}
 
 	// Verify total messages
-	hwm, err := storage.GetHighWatermark("test", 0)
+	_, h, err := storage.Offsets("test", 0)
 	if err != nil {
 		t.Fatalf("Failed to get high watermark: %v", err)
 	}
 
 	expected := uint64(numGoroutines * messagesPerGoroutine)
-	if hwm != expected {
-		t.Errorf("Expected %d messages, high watermark is %d", expected, hwm)
+	if h != expected {
+		t.Errorf("Expected %d messages, high watermark is %d", expected, h)
 	}
 
 	// Try to read all messages concurrently
@@ -349,12 +297,12 @@ func TestLogStoragePersistence(t *testing.T) {
 	defer storage2.Close()
 
 	// Verify data was persisted
-	hwm, err := storage2.GetHighWatermark("test", 0)
+	_, h, err := storage2.Offsets("test", 0)
 	if err != nil {
 		t.Fatalf("Failed to get high watermark: %v", err)
 	}
-	if hwm != 10 {
-		t.Errorf("Expected high watermark 10, got %d", hwm)
+	if h != 10 {
+		t.Errorf("Expected high watermark 10, got %d", h)
 	}
 
 	// Read all messages
@@ -638,5 +586,48 @@ func TestLogStorageConsumeErrors(t *testing.T) {
 
 	if _, err := st.Consume("t", 0, 0, 10); !errors.Is(err, ErrOffsetOutOfRange) {
 		t.Errorf("expected ErrOffsetOutOfRange, got %v", err)
+	}
+}
+
+func TestLogStorageTopicValidation(t *testing.T) {
+	st, tmpDir := setupTestStorage(t)
+	defer cleanupTestStorage(t, st, tmpDir)
+
+	for _, topic := range []string{"orders", "my.topic_1-x"} {
+		if _, err := st.GetPartition(topic, 0); err != nil {
+			t.Errorf("%q should be valid, got %v", topic, err)
+		}
+	}
+
+	for _, topic := range []string{"", "../escape", "a/b", "a b", strings.Repeat("x", 201)} {
+		if _, err := st.GetPartition(topic, 0); !errors.Is(err, ErrInvalidTopic) {
+			t.Errorf("%q should be invalid, got %v", topic, err)
+		}
+	}
+}
+
+func TestLogStorageOffsets(t *testing.T) {
+	st, err := NewLogStorage(t.TempDir(), 64, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	if _, _, err := st.Offsets("t", 0); !errors.Is(err, ErrPartitionNotFound) {
+		t.Errorf("expected ErrPartitionNotFound, got %v", err)
+	}
+
+	for i := 0; i < 7; i++ {
+		if _, err := st.Produce("t", 0, nil, []byte("data")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	earliest, latest, err := st.Offsets("t", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if earliest != 4 || latest != 7 {
+		t.Errorf("expected earliest 4 latest 7, got %d %d", earliest, latest)
 	}
 }
