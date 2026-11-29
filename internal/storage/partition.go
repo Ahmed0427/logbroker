@@ -189,6 +189,16 @@ func (p *LogPartition) findSegmentIndex(offset uint64) int {
 	return result
 }
 
+func (p *LogPartition) Offsets() (uint64, uint64) {
+	p.lock.RLock()
+	defer p.lock.RUnlock()
+
+	if len(p.segments) == 0 {
+		return p.nextOffset, p.nextOffset
+	}
+	return p.segments[0].baseOffset, p.nextOffset
+}
+
 func (p *LogPartition) GetLogEndOffset() uint64 {
 	p.lock.RLock()
 	defer p.lock.RUnlock()
