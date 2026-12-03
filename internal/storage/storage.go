@@ -150,6 +150,14 @@ func (s *LogStorage) Consume(topic string, partitionID uint32,
 	return p.ReadRange(offset, maxRecords)
 }
 
+func (s *LogStorage) Wait(topic string, partitionID uint32, offset uint64) (<-chan struct{}, error) {
+	p, err := s.lookupPartition(topic, partitionID)
+	if err != nil {
+		return nil, err
+	}
+	return p.Wait(offset), nil
+}
+
 func (s *LogStorage) Offsets(topic string, partitionID uint32) (uint64, uint64, error) {
 	p, err := s.lookupPartition(topic, partitionID)
 	if err != nil {

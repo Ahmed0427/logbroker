@@ -191,3 +191,34 @@ func TestLogPartitionReopenEmptySegment(t *testing.T) {
 		t.Errorf("expected offset 0, got %d", offset)
 	}
 }
+
+func TestLogPartitionWait(t *testing.T) {
+	p, err := NewLogPartition(0, t.TempDir(), 1024, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+
+	wait := p.Wait(0)
+	select {
+	case <-wait:
+		t.Fatal("Wait(0) fired on an empty partition")
+	default:
+	}
+
+	if _, err := p.Append(nil, []byte("v")); err != nil {
+		t.Fatal(err)
+	}
+
+	select {
+	case <-wait:
+	default:
+		t.Fatal("Append didn't wake the waiter")
+	}
+
+	select {
+	case <-p.Wait(0):
+	default:
+		t.Fatal("Wait(0) should fire immediately once offset 0 exists")
+	}
+}

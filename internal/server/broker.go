@@ -89,10 +89,14 @@ func (s *BrokerServer) Consume(
 			if !req.Follow {
 				return nil
 			}
+			wait, err := s.storage.Wait(req.Topic, req.Partition, offset)
+			if err != nil {
+				return storageError(err)
+			}
 			select {
 			case <-stream.Context().Done():
 				return status.FromContextError(stream.Context().Err()).Err()
-			case <-time.After(100 * time.Millisecond):
+			case <-wait:
 				continue
 			}
 		}

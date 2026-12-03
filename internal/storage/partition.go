@@ -17,8 +17,15 @@ type LogPartition struct {
 	segments            []*LogSegment
 	nextOffset          uint64
 	maxNumberOfSegments uint32
+	notify              chan struct{}
 	lock                sync.RWMutex
 }
+
+var closedChan = func() chan struct{} {
+	c := make(chan struct{})
+	close(c)
+	return c
+}()
 
 func NewLogPartition(id uint32, dir string, segmentSize, maxNumberOfSegments uint32) (*LogPartition, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -76,6 +83,7 @@ func NewLogPartition(id uint32, dir string, segmentSize, maxNumberOfSegments uin
 		segments:            segments,
 		nextOffset:          nextOffset,
 		maxNumberOfSegments: maxNumberOfSegments,
+		notify:              make(chan struct{}),
 	}, nil
 }
 
@@ -126,11 +134,27 @@ func (p *LogPartition) Append(key, value []byte) (uint64, error) {
 
 	p.nextOffset++
 
+	close(p.notify)
+	p.notify = make(chan struct{})
+
 	if len(p.segments) > int(p.maxNumberOfSegments) {
 		p.segments[0].Remove()
 		p.segments = p.segments[1:]
 	}
 	return offset, nil
+}
+
+// Wait returns a channel that is closed once a record at offset exists.
+// The check and the channel grab share one lock, so an Append between them
+// can't be missed.
+func (p *LogPartition) Wait(offset uint64) <-chan struct{} {
+	p.lock.RLock()
+	defer p.lock.RUnlock()
+
+	if offset < p.nextOffset {
+		return closedChan
+	}
+	return p.notify
 }
 
 func (p *LogPartition) Read(offset uint64) (*LogEntry, error) {

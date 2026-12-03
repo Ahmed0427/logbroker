@@ -115,6 +115,33 @@ func TestBrokerServerProduceAndConsume(t *testing.T) {
 	assert.Equal(t, codes.DeadlineExceeded, status.Code(err))
 }
 
+func TestBrokerServerFollowIsPushed(t *testing.T) {
+	client, cleanup := setupTestServer(t)
+	defer cleanup()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	_, err := client.CreateTopic(ctx, &pb.CreateTopicRequest{Name: "t"})
+	require.NoError(t, err)
+
+	stream, err := client.Consume(ctx, &pb.ConsumeRequest{Topic: "t", Follow: true})
+	require.NoError(t, err)
+
+	time.Sleep(50 * time.Millisecond)
+
+	start := time.Now()
+	_, err = client.Produce(ctx, &pb.ProduceRequest{
+		Topic:   "t",
+		Records: []*pb.Record{{Value: []byte("v")}},
+	})
+	require.NoError(t, err)
+
+	_, err = stream.Recv()
+	require.NoError(t, err)
+	assert.Less(t, time.Since(start), 20*time.Millisecond)
+}
+
 func TestBrokerServerTopicManagement(t *testing.T) {
 	client, cleanup := setupTestServer(t)
 	defer cleanup()
