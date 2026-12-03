@@ -11,7 +11,7 @@ help:
 gen: ## regenerate pb/ from api/*.proto (tools pinned in go.mod, no protoc needed)
 	@go tool buf generate
 
-build: ## build the broker into ./bin
+build: ## build the broker and lb into ./bin
 	go build -o $(BIN_DIR)/ ./cmd/...
 
 lint-proto: ## lint the proto file 
