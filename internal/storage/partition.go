@@ -199,12 +199,6 @@ func (p *LogPartition) Offsets() (uint64, uint64) {
 	return p.segments[0].baseOffset, p.nextOffset
 }
 
-func (p *LogPartition) GetLogEndOffset() uint64 {
-	p.lock.RLock()
-	defer p.lock.RUnlock()
-	return p.nextOffset
-}
-
 func (p *LogPartition) Close() error {
 	p.lock.Lock()
 	defer p.lock.Unlock()
