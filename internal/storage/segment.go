@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 )
@@ -183,7 +184,7 @@ func (s *LogSegment) Read(targetOffset uint64) (*LogEntry, error) {
 		entryOffset := binary.BigEndian.Uint64(header[offsetPos:timestampPos])
 		timestamp := binary.BigEndian.Uint64(header[timestampPos:valueLenPos])
 		keyLen := binary.BigEndian.Uint32(header[keyLenPos:valueLenPos])
-		valueLen := binary.BigEndian.Uint32(header[valueLenPos:headerSize])
+		valueLen := binary.BigEndian.Uint32(header[valueLenPos:crcPos])
 
 		if entryOffset == targetOffset {
 			keyValue := make([]byte, keyLen+valueLen)
@@ -192,6 +193,10 @@ func (s *LogSegment) Read(targetOffset uint64) (*LogEntry, error) {
 
 			if _, err := s.logFile.ReadAt(keyValue, off); err != nil {
 				return nil, fmt.Errorf("read key: %w", err)
+			}
+
+			if checksum(header, keyValue) != binary.BigEndian.Uint32(header[crcPos:headerSize]) {
+				return nil, fmt.Errorf("%w: offset %d", ErrCorruptRecord, targetOffset)
 			}
 
 			key := keyValue[:keyLen]
@@ -242,12 +247,23 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 		}
 
 		offset := binary.BigEndian.Uint64(header[offsetPos:timestampPos])
-		nextOffset = offset + 1
-
 		keyLen := binary.BigEndian.Uint32(header[keyLenPos:valueLenPos])
-		valueLen := binary.BigEndian.Uint32(header[valueLenPos:headerSize])
+		valueLen := binary.BigEndian.Uint32(header[valueLenPos:crcPos])
 
 		entrySize := headerSize + keyLen + valueLen
+		if currentPos+entrySize > s.currentSize {
+			break
+		}
+
+		keyValue := make([]byte, keyLen+valueLen)
+		if _, err = s.logFile.ReadAt(keyValue, int64(currentPos+headerSize)); err != nil {
+			return 0, fmt.Errorf("read record at %d: %w", currentPos, err)
+		}
+		if checksum(header, keyValue) != binary.BigEndian.Uint32(header[crcPos:headerSize]) {
+			break
+		}
+
+		nextOffset = offset + 1
 
 		s.sizeSinceLastIndex += entrySize
 		if s.sizeSinceLastIndex > indexInterval {
@@ -260,6 +276,15 @@ func (s *LogSegment) RebuildIndex() (uint64, error) {
 		if currentPos >= s.currentSize {
 			break
 		}
+	}
+
+	if currentPos < s.currentSize {
+		log.Printf("%s: truncating %d bytes of torn data at %d",
+			s.logPath, s.currentSize-currentPos, currentPos)
+		if err = s.logFile.Truncate(int64(currentPos)); err != nil {
+			return 0, fmt.Errorf("truncate torn tail: %w", err)
+		}
+		s.currentSize = currentPos
 	}
 
 	return nextOffset, nil

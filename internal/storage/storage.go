@@ -17,6 +17,7 @@ var (
 	ErrRecordTooLarge    = errors.New("record larger than segment size")
 	ErrPartitionNotFound = errors.New("partition not found")
 	ErrOffsetOutOfRange  = errors.New("offset out of range")
+	ErrCorruptRecord     = errors.New("record checksum mismatch")
 )
 
 var validTopic = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,200}$`)

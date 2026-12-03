@@ -405,13 +405,13 @@ func TestLogStorageEdgeCases(t *testing.T) {
 func TestLogStorageFileCorruption(t *testing.T) {
 	tmpDir := t.TempDir()
 
-	// First create valid storage with some data
+	// first create valid storage with some data
 	storage, err := NewLogStorage(tmpDir, 1024, 200)
 	if err != nil {
 		t.Fatalf("NewLogStorage: %v", err)
 	}
 
-	// Produce valid messages
+	// produce valid messages
 	for i := 0; i < 3; i++ {
 		_, err := storage.Produce("test", 0, []byte(fmt.Sprintf("key-%d", i)),
 			[]byte(fmt.Sprintf("value-%d", i)))
@@ -423,7 +423,7 @@ func TestLogStorageFileCorruption(t *testing.T) {
 
 	storage.Close()
 
-	// Corrupt the last segment by truncating it
+	// corrupt the last segment by truncating it
 	logFiles, _ := filepath.Glob(filepath.Join(tmpDir, "test-0", "*.log"))
 	if len(logFiles) == 0 {
 		t.Fatal("No log files found")
@@ -441,42 +441,40 @@ func TestLogStorageFileCorruption(t *testing.T) {
 		t.Fatalf("Failed to stat log file: %v", err)
 	}
 
-	// Truncate to corrupt the last entry
+	// truncate to corrupt the last entry
 	if err := file.Truncate(info.Size() - 10); err != nil {
 		file.Close()
 		t.Fatalf("Failed to truncate file: %v", err)
 	}
 	file.Close()
 
-	// Try to reload storage - it should handle corruption gracefully
+	// try to reload storage - it should handle corruption gracefully
 	storage2, err := NewLogStorage(tmpDir, 1024, 200)
 	if err != nil {
 		t.Fatalf("NewLogStorage: %v", err)
 	}
 	defer storage2.Close()
 
-	// Should still be able to read uncorrupted messages
-	entries, err := storage2.Consume("test", 0, 0, 1024)
+	entries, err := storage2.Consume("test", 0, 0, 10)
 	if err != nil {
-		// Either error or partial read is acceptable
-		t.Logf("Consume after corruption returned error (expected): %v", err)
+		t.Fatalf("Consume after recovery: %v", err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("expected the 2 intact records, got %d", len(entries))
 	}
 
-	// If we got entries, verify they're valid
-	for _, entry := range entries {
-		if entry.Offset >= 3 { // Our corruption might affect offset 2+
-			t.Logf("Got entry from corrupted region: offset %d", entry.Offset)
-		}
-	}
-
-	// Should still be able to produce new messages
 	offset, err := storage2.Produce("test", 0, []byte("new-key"), []byte("new-value"))
 	if err != nil {
 		t.Fatalf("Failed to produce after corruption: %v", err)
 	}
+	if offset != 2 {
+		t.Errorf("expected the torn offset 2 to be reused, got %d", offset)
+	}
 
-	// New message should be on a fresh segment or continuation
-	t.Logf("Produced new message at offset %d after corruption", offset)
+	entries, err = storage2.Consume("test", 0, 2, 10)
+	if err != nil || len(entries) != 1 || string(entries[0].Value) != "new-value" {
+		t.Errorf("expected new-value at offset 2, got %v, %v", entries, err)
+	}
 }
 
 func TestLogStorageCloseBehavior(t *testing.T) {

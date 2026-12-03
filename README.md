@@ -127,7 +127,9 @@ orders-0/
   00000000000000065536.index
 ```
 
-A record on disk is a 24-byte header (offset, timestamp, key length, value
-length, big-endian) followed by the key and value. Only the last segment is
+A record on disk is a 28-byte header (offset, timestamp, key length, value
+length, CRC) followed by the key and value. Only the last segment is
 written to; older ones are sealed. On startup the broker rebuilds the index of
 the last segment by scanning it.
+
+On startup a torn or corrupt tail of the last segment is truncated.

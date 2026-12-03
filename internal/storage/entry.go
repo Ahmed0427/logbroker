@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"hash/crc32"
 	"io"
 )
 
@@ -12,7 +13,8 @@ const (
 	timestampPos = 8
 	keyLenPos    = 16
 	valueLenPos  = 20
-	headerSize   = 24
+	crcPos       = 24
+	headerSize   = 28
 )
 
 type LogEntry struct {
@@ -39,11 +41,18 @@ func (e *LogEntry) Encode() ([]byte, error) {
 	if err := binary.Write(buf, order, uint32(len(e.Value))); err != nil {
 		return nil, err
 	}
+	if err := binary.Write(buf, order, uint32(0)); err != nil {
+		return nil, err
+	}
 
 	buf.Write(e.Key)
 	buf.Write(e.Value)
 
-	return buf.Bytes(), nil
+	data := buf.Bytes()
+	binary.BigEndian.PutUint32(data[crcPos:headerSize],
+		checksum(data[:headerSize], data[headerSize:]))
+
+	return data, nil
 }
 
 func DecodeLogEntry(data []byte) (*LogEntry, error) {
@@ -59,11 +68,14 @@ func DecodeLogEntry(data []byte) (*LogEntry, error) {
 		return nil, err
 	}
 
-	var keyLen, valLen uint32
+	var keyLen, valLen, crc uint32
 	if err := binary.Read(reader, order, &keyLen); err != nil {
 		return nil, err
 	}
 	if err := binary.Read(reader, order, &valLen); err != nil {
+		return nil, err
+	}
+	if err := binary.Read(reader, order, &crc); err != nil {
 		return nil, err
 	}
 
@@ -77,5 +89,14 @@ func DecodeLogEntry(data []byte) (*LogEntry, error) {
 		return nil, fmt.Errorf("failed to read value: %w", err)
 	}
 
+	if checksum(data[:headerSize], data[headerSize:headerSize+keyLen+valLen]) != crc {
+		return nil, ErrCorruptRecord
+	}
+
 	return e, nil
+}
+
+func checksum(header, keyValue []byte) uint32 {
+	c := crc32.ChecksumIEEE(header[:crcPos])
+	return crc32.Update(c, crc32.IEEETable, keyValue)
 }

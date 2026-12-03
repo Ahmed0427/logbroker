@@ -60,7 +60,7 @@ func TestLogPartitionComprehensive(t *testing.T) {
 
 		// Set size small enough so two appends trigger a roll
 		// be carefule cuz the size isn't only key and value length but also some metadata
-		segmentSize := uint32(60)
+		segmentSize := uint32(64)
 		p1, err := NewLogPartition(1, dir, segmentSize, 40)
 		if err != nil {
 			t.Errorf("%v", err)
@@ -100,7 +100,7 @@ func TestLogPartitionComprehensive(t *testing.T) {
 
 		// Set size small enough so two appends trigger a roll
 		// be carefule cuz the size isn't only key and value length but also some metadata
-		segmentSize := uint32(60)
+		segmentSize := uint32(64)
 		p, err := NewLogPartition(1, dir, segmentSize, 10)
 		if err != nil {
 			t.Errorf("%v", err)

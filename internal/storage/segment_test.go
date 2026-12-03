@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"testing"
@@ -263,5 +264,32 @@ func TestLogSegmentRebuildIndexResetsCache(t *testing.T) {
 	}
 	if len(seg.indexCache) != len(onDisk) {
 		t.Errorf("index cache has %d bytes, file has %d", len(seg.indexCache), len(onDisk))
+	}
+}
+
+func TestLogSegmentDetectsCorruption(t *testing.T) {
+	dir := t.TempDir()
+
+	seg, err := NewLogSegment(dir, 0, 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer seg.Close()
+
+	if _, err := seg.Append(&LogEntry{Offset: 0, Value: []byte("hello")}); err != nil {
+		t.Fatal(err)
+	}
+
+	f, err := os.OpenFile(seg.logPath, os.O_RDWR, 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt([]byte("j"), headerSize); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+
+	if _, err := seg.Read(0); !errors.Is(err, ErrCorruptRecord) {
+		t.Errorf("expected ErrCorruptRecord, got %v", err)
 	}
 }
